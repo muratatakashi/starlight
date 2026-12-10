@@ -1,0 +1,203 @@
+# 設計書：Starlight
+
+GitHub のリポジトリを検索して、詳細を見たりスターを付けたり外したりできる iOS アプリ。SwiftUI でのレイヤードアーキテクチャを振り返るための学習記録として作る。
+
+- 判断の理由は `docs/adr/` に書く（§10 の一覧）
+- 状態: 下書き（実装前）
+
+## 1. 概要
+
+| 画面 | 内容 |
+| --- | --- |
+| リポジトリ一覧（起動直後） | 検索結果をリストで出す。各行にオーナーのアバター・リポジトリ名・スター数。自分がスターを付けているかで色を変える。検索バーで検索語を変えられる |
+| リポジトリ詳細 | 名前・オーナー・トピック（複数）・言語・スター数・フォーク数・説明・オーナーのアバター（大きく）・似ているリポジトリ 2 件。フローティングボタンでスターを付け外しする |
+| ログイン | Device Flow のコードを出し、ブラウザでの許可を待つシート |
+
+- 対応環境：iOS 27.0 以上、iPhone と iPad（`NavigationSplitView`）。Mac / visionOS は対象外
+- データ：GitHub REST API
+
+## 2. 設計方針と選定理由
+
+| 項目 | 方針 | 理由（要約） |
+| --- | --- | --- |
+| UI | SwiftUI + Observation | iOS 27 限定で最新の API を制約なく使える |
+| アーキテクチャ | MVVM（`FeaturesMVVM`）。あとで TCA 版（`FeaturesTCA`）を横に並べる | 画面の層だけを取り替えて比べる。下の層は共有する（ADR 0001） |
+| ユースケース層 | 必要なところだけ置く | 複数の Repository を組み合わせる・手順がある操作だけをユースケースにする。呼ぶだけのものは作らない（ADR 0003） |
+| 言語モード | Swift 6、デフォルト MainActor | データ競合をコンパイル時に検出する |
+| モジュール | ローカル Swift Package に `Domain` / `Data` / `DesignSystem` / `FeaturesMVVM` | 層の境界をアクセス制御で守る |
+| 状態の持ち方 | `GitRepoRepository` が Single Source of Truth | 一覧と詳細の同期処理を持たない（ADR 0002） |
+| スター | まずローカル（SwiftData）で作り、Repository の実装を差し替えて GitHub API に移る | 「差し替えられる設計」を実際に差し替えて確かめる（ADR 0004） |
+| ログイン | OAuth アプリの Device Flow。トークンは Keychain | client secret をアプリに入れずに済む（ADR 0005） |
+| 一覧のキャッシュ | 既定の検索語の最後の結果を Caches のファイルに置く | 再取得できるデータなので OS が消してよい場所に置く |
+| 画像 | Kingfisher（`RemoteImage` に閉じ込める） | ダウンサンプリングとキャッシュがそろっている |
+| DI | イニシャライザ注入。組み立ては App の CompositionRoot | ライブラリなしで十分。渡し忘れはコンパイル時に分かる |
+
+## 3. 構成
+
+### 3.1 モジュール依存
+
+```mermaid
+graph TD
+    App["App（Starlight）<br/>CompositionRoot"]
+    AppTCA["App（StarlightTCA）<br/>あとで足す"]
+    MVVM["FeaturesMVVM<br/>View / ViewModel"]
+    TCA["FeaturesTCA<br/>あとで足す"]
+    Data["Data<br/>API / DTO / Repository 実装 / Keychain / SwiftData / キャッシュ"]
+    DS["DesignSystem<br/>RemoteImage / StarBadge / 色"]
+    Domain["Domain<br/>エンティティ / Repository プロトコル / ユースケース / おすすめの選定"]
+
+    App --> MVVM
+    App --> Data
+    AppTCA -.-> TCA
+    AppTCA -.-> Data
+    MVVM --> Domain
+    MVVM --> DS
+    TCA -.-> Domain
+    TCA -.-> DS
+    Data --> Domain
+```
+
+- 画面の層（`FeaturesMVVM` / `FeaturesTCA`）は `Data` を知らない。Repository とユースケースは `Domain` のプロトコル越しに受け取る
+- `Domain` はどこにも依存しない
+- Kingfisher を import するのは `DesignSystem` の `RemoteImage` だけ
+
+### 3.2 主要な型（`Domain`）
+
+| 型 | 役割 |
+| --- | --- |
+| `GitRepoID` | GitHub のリポジトリの id |
+| `GitRepo` | リポジトリ（GitHub の「repository」。設計パターンの Repository と区別するため `GitRepo` と呼ぶ）。`fullName`・`owner`・`description`・`language`・`topics`・`forksCount`・`starCount`（表示用）・`isStarred` |
+| `SearchQuery` | 検索語と並び順。既定は `language:swift stars:>1000` をスターの多い順 |
+| `GitRepoRepository` | `@Observable`。今出しているリポジトリと、そのスター状態を 1 か所で持つ。検索・再取得・スターの付け外し |
+| `AuthRepository` | `@Observable`。ログイン状態（未ログイン / ログイン中のユーザー）。Device Flow の開始・トークンの取得・ログアウト |
+| `ToggleStarUseCase` | ログインを確かめる → スターを付け外しする → 失敗したら元に戻す |
+| `SignInUseCase` | Device Flow のコードを取る → 許可を待つ（間隔を守ってポーリング）→ トークンを保存 → スター状態を取り直す |
+| `SignOutUseCase` | トークンを消す → スター状態を消す |
+| `GitRepoRecommender` | 似ているリポジトリを選ぶ純粋関数（§6） |
+| `AppError` | typed throws のエラー。`offline` / `network` / `decoding` / `invalidResponse(statusCode:)` / `rateLimited(resetAt:)` / `unauthorized` / `persistence` / `notFound` |
+
+## 4. データの流れ
+
+### 4.1 起動と検索
+
+1. 一覧の ViewModel が `GitRepoRepository.search(_:)` を既定の検索語で呼ぶ
+2. Repository が `GET /search/repositories` を呼び、結果を JSON の順のまま持つ。既定の検索語の結果だけキャッシュに保存する
+3. ログイン中なら、出したリポジトリごとに `GET /user/starred/{owner}/{repo}`（204 = 付いている、404 = 付いていない）でスター状態を確かめる。同時に投げる数は絞る。確かめ終わるまではスターなしで出す（ADR 0006）
+4. 検索バーの入力は 0.5 秒待ってから検索する（レート制限：未ログインは 1 分に 10 回、ログイン中は 30 回）
+
+### 4.2 スターの付け外し
+
+```mermaid
+sequenceDiagram
+    participant V as 詳細の ViewModel
+    participant U as ToggleStarUseCase
+    participant A as AuthRepository
+    participant R as GitRepoRepository
+    participant G as GitHub API
+
+    V->>U: toggle(id)
+    U->>A: ログインしている？
+    alt 未ログイン
+        U-->>V: AppError.unauthorized（ログインのシートを出す）
+    else ログイン中
+        U->>R: setStarred(id, 反対の値)
+        R->>R: 先に表示を変える（楽観的更新）
+        R->>G: PUT / DELETE /user/starred/{owner}/{repo}
+        alt 失敗
+            R->>R: 表示を元に戻す
+            R-->>V: エラー（アラート）
+        end
+    end
+```
+
+### 4.3 スター数
+
+`stargazers_count` は自分のスターを含む数とみなす。土台 = `stargazers_count` −（取得時に自分がスターを付けていたら 1）、表示 = 土台 +（今スターを付けていたら 1）。今のアプリの「いいね数」と同じ考え方（その ADR を引き継ぐ）。
+
+### 4.4 ログイン（Device Flow）
+
+1. `POST https://github.com/login/device/code`（`client_id`、`scope=public_repo`）→ `user_code`・`verification_uri`・`interval`・`device_code`
+2. シートに `user_code` を出し、`verification_uri` をブラウザで開くボタンを置く
+3. `POST https://github.com/login/oauth/access_token`（`client_id`・`device_code`・`grant_type=urn:ietf:params:oauth:grant-type:device_code`）を `interval` 秒おきにポーリングする
+   - `authorization_pending`：続ける
+   - `slow_down`：返ってきた新しい `interval` に変える
+   - `expired_token`（15 分）：やり直しを出す
+   - `access_denied`：キャンセル扱い
+4. トークンを Keychain に保存し、`GET /user` でユーザーを取る
+
+- `client_secret` は Device Flow では要らない（GitHub のドキュメントで確認済み）。client ID は公開してよい値なので、ビルド設定（xcconfig）に置く
+- スターの付け外しには `public_repo` のスコープが要る（同じく確認済み）
+- OAuth アプリの登録と Device Flow の有効化は、GitHub の設定画面で作者が行う
+
+## 5. 段階的な移行（スター）
+
+| 段階 | `GitRepoRepository` の実装 | スターの保存先 | ログイン |
+| --- | --- | --- | --- |
+| 1 | `LiveGitRepoRepository` + `LocalStarStore` | SwiftData（端末だけ） | なし |
+| 2 | `LiveGitRepoRepository` + `GitHubStarService` | GitHub | Device Flow |
+
+- 段階 1 → 2 で、画面の層とユースケースのコードを変えずに済むことを確かめる。変えたところがあれば ADR に理由を残す
+- 段階 2 のあとも、`LocalStarStore` はプレビューと UI テスト用に残す（起動引数 `-UITest`）
+
+## 6. 似ているリポジトリの選定
+
+`Domain` の純粋関数。入力が同じなら結果は常に同じ。
+
+1. 対象のリポジトリを除いた、今出しているリポジトリを候補にする
+2. トピックの重なり（Jaccard 係数 = 共通のトピック数 ÷ どちらかにあるトピック数）の大きい順
+3. 同じなら、言語が同じものを先に
+4. なお同じなら、スター数の多い順、最後に `id` の小さい順
+5. 先頭から 2 件を返す（件数は引数）
+
+## 7. 画面の決定事項
+
+- 一覧のスターは表示だけ（付け外しは詳細だけ。スクロール中の誤タップを防ぐ）
+- 詳細のフローティングボタンは右下の円形。`star` / `star.fill`、スター中は黄色系のアクセント。`symbolEffect` とハプティクス。VoiceOver ではトグルとして読む
+- 詳細のアバターをタップすると全画面表示（今のアプリの画像ビューアを引き継ぐ）
+- 似ているリポジトリをタップするとその詳細へ（iPad では詳細カラムの中で積む）
+- ログインしていないときにスターを押したら、ログインのシートを出す。ローカルには保存しない
+- ナビゲーションバーにアカウントのボタン（ログイン / ログアウト）
+- スケルトン表示、プル更新、Dynamic Type、VoiceOver、ダークモード、数値の書式（`12,345`）
+- 文字列は String Catalog でキー化する。言語は日本語のみ
+
+## 8. エラー処理
+
+| 場面 | 表示 |
+| --- | --- |
+| 起動時の取得に失敗、キャッシュあり | キャッシュを出し「オフライン表示中」のバナー |
+| 起動時の取得に失敗、キャッシュなし | エラー画面 + リトライ |
+| 検索に失敗 | 今の一覧を出したままバナー |
+| レート制限（403 / 429、残り 0） | 「◯時◯分まで検索できません」。ログインすると上限が上がることを添える |
+| スターの付け外しに失敗 | 表示を元に戻してアラート |
+| トークンが無効（401） | ログアウト状態にしてログインのシートを促す |
+
+- ユーザー向けの文言への変換は画面の層で行う
+
+## 9. テスト
+
+- TDD。単体テストは Swift Testing、UI テストは XCUITest
+- 単体テストの対象：DTO のデコード、スター数の計算、選定アルゴリズム、ユースケース（ログインの確認・ロールバック・ポーリングの間隔）、Repository（キャッシュへの切り替え、楽観的更新）、ViewModel の状態遷移
+- ネットワークは `URLProtocol` の Stub、Keychain はプロトコルの差し替えでテストする。テストから実ネットワークには出ない
+- UI テスト：「詳細でスター → 一覧に戻ると数と色が変わっている」（`-UITest` でローカルの保存先を使う）
+- CI：公開リポジトリなので、GitHub の標準のランナーは無料（GitHub のドキュメントで確認済み。大きいランナーは有料）。すべての PR で動かす
+
+## 10. ADR（これから書く）
+
+| 番号 | 内容 |
+| --- | --- |
+| 0001 | モジュール分割と、画面の層を取り替えられる形（MVVM と、あとで TCA） |
+| 0002 | `GitRepoRepository` を Single Source of Truth にする |
+| 0003 | ユースケース層は必要なところだけに置く |
+| 0004 | スターをローカルから GitHub API へ段階的に移す |
+| 0005 | ログインは Device Flow、トークンは Keychain |
+| 0006 | スター状態はリポジトリごとに確かめる |
+| 0007 | 似ているリポジトリの選定アルゴリズム |
+| 0008 | 一覧の初期表示・キャッシュ・レート制限 |
+| 0009 | 名前（`GitRepo`） |
+| 0010 | Swift 6 / Observation / Kingfisher など、元にしたアプリから引き継いだ判断 |
+
+## 11. 未決のこと
+
+- CI のランナー：元にしたアプリで使っていた `xcode-27` のラベルが標準のランナーかどうか（大きいランナーなら公開リポジトリでも有料）。CI を作るときに確かめる
+- ページネーション（無限スクロール）を最初から入れるか、あとにするか
+- iPad のサイドバーに「自分のスター」の一覧を出すか（ログイン後の追加機能の候補）
