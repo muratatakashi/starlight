@@ -1,0 +1,46 @@
+# SwiftLint の設定。コード規約（CLAUDE.md）のうち、正規表現で検出できるものを custom_rules にする
+included:
+  - Starlight
+  - StarlightUITests
+  - Packages/StarlightKit/Sources
+  - Packages/StarlightKit/Tests
+excluded:
+  - Packages/StarlightKit/.build
+
+disabled_rules:
+  # 複数行のリストの末尾カンマは swift-format が付ける。SwiftLint の既定と衝突するので、整形は swift-format に任せる
+  - trailing_comma
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - sorted_first_last
+  - weak_delegate
+
+identifier_name:
+  # private なプロパティは `_` で始める規約のため、先頭の `_` を許可する
+  allowed_symbols: ["_"]
+  excluded:
+    - id
+    - x
+    - y
+
+custom_rules:
+  private_property_underscore:
+    name: "private なプロパティは _ で始める"
+    regex: '\b(private|fileprivate)\s+(?:(?:static|lazy|weak|unowned|nonisolated)\s+)*(?:var|let)\s+[A-Za-z]'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "private なプロパティ名は `_` で始めてください（例: private var _cache）"
+    severity: error
+  less_than_only:
+    name: "比較は < / <= だけで書く"
+    regex: '(?<![-=<>!])\s>=?\s'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "比較は `<` / `<=` で書いてください（例: 3 < count）"
+    severity: error

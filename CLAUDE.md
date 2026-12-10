@@ -96,6 +96,10 @@ cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destin
 
 # アプリのビルド
 xcodebuild build -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+
+# Lint（どちらも 0 件で通す）
+swiftlint lint --strict
+swift format lint --strict --recursive Starlight StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
 ```
 
 - `project.xcproj` は Xcode 27 の JSON 形式。パッケージの製品をアプリにリンクするには、ターゲットの `package-product-members` に `{ "package": "StarlightKit", "product-name": "<製品名>", "build-phase": { "build-phase": "frameworks" } }` を足す

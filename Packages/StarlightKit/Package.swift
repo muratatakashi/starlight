@@ -3,14 +3,14 @@ import PackageDescription
 
 // アプリ本体（MainActor がデフォルト分離）とそろえる
 let mainActorByDefault: [SwiftSetting] = [
-    .defaultIsolation(MainActor.self),
+    .defaultIsolation(MainActor.self)
 ]
 
 let package = Package(
     name: "StarlightKit",
     defaultLocalization: "ja",
     platforms: [
-        .iOS("27.0"),
+        .iOS("27.0")
     ],
     products: [
         .library(name: "Domain", targets: ["Domain"]),
@@ -19,7 +19,7 @@ let package = Package(
         .library(name: "FeaturesMVVM", targets: ["FeaturesMVVM"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0"),
+        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0")
     ],
     targets: [
         .target(
@@ -34,7 +34,7 @@ let package = Package(
         .target(
             name: "DesignSystem",
             dependencies: [
-                .product(name: "Kingfisher", package: "Kingfisher"),
+                .product(name: "Kingfisher", package: "Kingfisher")
             ],
             swiftSettings: mainActorByDefault
         ),
