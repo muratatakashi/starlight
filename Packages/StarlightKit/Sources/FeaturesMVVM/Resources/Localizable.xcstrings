@@ -67,6 +67,28 @@
         }
       }
     },
+    "detail.avatar.accessibilityHint": {
+      "comment": "アバターの読み上げのヒント。タップすると全画面表示になる",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全画面で表示します"
+          }
+        }
+      }
+    },
+    "detail.avatar.accessibilityLabel %@": {
+      "comment": "アバターの読み上げ。%@ はオーナーの名前",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のアバター"
+          }
+        }
+      }
+    },
     "detail.forks.accessibilityLabel %lld": {
       "comment": "フォーク数の読み上げ。%lld はフォーク数",
       "localizations": {

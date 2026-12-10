@@ -55,6 +55,39 @@
           }
         }
       }
+    },
+    "viewer.close": {
+      "comment": "全画面ビューアの閉じるボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        }
+      }
+    },
+    "viewer.zoomIn": {
+      "comment": "全画面ビューアの VoiceOver のカスタムアクション（拡大）",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大"
+          }
+        }
+      }
+    },
+    "viewer.zoomOut": {
+      "comment": "全画面ビューアの VoiceOver のカスタムアクション（等倍に戻す）",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮小"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
