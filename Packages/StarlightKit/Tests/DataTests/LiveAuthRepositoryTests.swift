@@ -18,14 +18,14 @@ struct LiveAuthRepositoryTests {
 
     /// 保存済みの認証情報がなければ、ログアウトの状態で始まること
     @Test func startsSignedOutWithoutCredential() {
-        let repository = LiveAuthRepository(tokenStore: StubTokenStore(), userSource: StubUserRemoteDataSource([]))
+        let repository = LiveAuthRepository.make(tokenStore: StubTokenStore(), userSource: StubUserRemoteDataSource([]))
 
         #expect(repository.state == .signedOut)
     }
 
     /// 保存済みの認証情報があれば、ユーザーを確かめる前からログインの状態で始まること（起動直後にログインを促さないため）
     @Test func startsSignedInWithCredential() {
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: StubTokenStore(Self._credential),
             userSource: StubUserRemoteDataSource([])
         )
@@ -38,7 +38,7 @@ struct LiveAuthRepositoryTests {
         let tokenStore = StubTokenStore(Self._credential)
         tokenStore.failsOnLoad = true
 
-        let repository = LiveAuthRepository(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
+        let repository = LiveAuthRepository.make(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
 
         #expect(repository.state == .signedOut)
     }
@@ -46,7 +46,7 @@ struct LiveAuthRepositoryTests {
     /// 復元すると、保存済みのアクセストークンで `GET /user` を呼び、ユーザーを状態に入れること
     @Test func restoreFetchesUser() async {
         let userSource = StubUserRemoteDataSource([.success(Self._user)])
-        let repository = LiveAuthRepository(tokenStore: StubTokenStore(Self._credential), userSource: userSource)
+        let repository = LiveAuthRepository.make(tokenStore: StubTokenStore(Self._credential), userSource: userSource)
 
         await repository.restore()
 
@@ -57,7 +57,7 @@ struct LiveAuthRepositoryTests {
     /// 復元で 401 が返ったら、認証情報を消してログアウトの状態にすること
     @Test func restoreSignsOutOnUnauthorized() async {
         let tokenStore = StubTokenStore(Self._credential)
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: tokenStore,
             userSource: StubUserRemoteDataSource([.failure(.unauthorized)])
         )
@@ -72,7 +72,7 @@ struct LiveAuthRepositoryTests {
     @Test(arguments: [AppError.offline, .network, .invalidResponse(statusCode: 500)])
     func restoreKeepsSignedInOnOtherErrors(error: AppError) async {
         let tokenStore = StubTokenStore(Self._credential)
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: tokenStore,
             userSource: StubUserRemoteDataSource([.failure(error)])
         )
@@ -86,7 +86,7 @@ struct LiveAuthRepositoryTests {
     /// 認証情報がなければ、復元しても通信しないこと
     @Test func restoreDoesNothingWhenSignedOut() async {
         let userSource = StubUserRemoteDataSource([.success(Self._user)])
-        let repository = LiveAuthRepository(tokenStore: StubTokenStore(), userSource: userSource)
+        let repository = LiveAuthRepository.make(tokenStore: StubTokenStore(), userSource: userSource)
 
         await repository.restore()
 
@@ -99,7 +99,7 @@ struct LiveAuthRepositoryTests {
     /// ログインすると、認証情報を保存し、ユーザーを取ってログインの状態にすること
     @Test func signInSavesCredentialAndFetchesUser() async throws {
         let tokenStore = StubTokenStore()
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: tokenStore,
             userSource: StubUserRemoteDataSource([.success(Self._user)])
         )
@@ -114,7 +114,7 @@ struct LiveAuthRepositoryTests {
     @Test func signInFailsWhenSaveFails() async {
         let tokenStore = StubTokenStore()
         tokenStore.failsOnSave = true
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: tokenStore,
             userSource: StubUserRemoteDataSource([.success(Self._user)])
         )
@@ -128,7 +128,7 @@ struct LiveAuthRepositoryTests {
     /// ログイン直後のユーザーの取得で 401 なら、認証情報を消して `.unauthorized` を投げること
     @Test func signInFailsOnUnauthorized() async {
         let tokenStore = StubTokenStore()
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: tokenStore,
             userSource: StubUserRemoteDataSource([.failure(.unauthorized)])
         )
@@ -142,7 +142,7 @@ struct LiveAuthRepositoryTests {
 
     /// ユーザーの取得が 401 以外で失敗しても、ログインは成功として扱うこと（トークンは取れている）
     @Test func signInSucceedsWithoutUserOnNetworkError() async throws {
-        let repository = LiveAuthRepository(
+        let repository = LiveAuthRepository.make(
             tokenStore: StubTokenStore(),
             userSource: StubUserRemoteDataSource([.failure(.offline)])
         )
@@ -157,7 +157,7 @@ struct LiveAuthRepositoryTests {
     /// ログアウトすると、認証情報を消してログアウトの状態にすること
     @Test func signOutDeletesCredential() async throws {
         let tokenStore = StubTokenStore(Self._credential)
-        let repository = LiveAuthRepository(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
+        let repository = LiveAuthRepository.make(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
 
         try repository.signOut()
 
@@ -169,7 +169,7 @@ struct LiveAuthRepositoryTests {
     @Test func signOutStillSignsOutWhenDeleteFails() {
         let tokenStore = StubTokenStore(Self._credential)
         tokenStore.failsOnDelete = true
-        let repository = LiveAuthRepository(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
+        let repository = LiveAuthRepository.make(tokenStore: tokenStore, userSource: StubUserRemoteDataSource([]))
 
         #expect(throws: AppError.persistence) {
             try repository.signOut()

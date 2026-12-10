@@ -23,4 +23,10 @@ public protocol AuthRepository: AnyObject, Observable {
 
     /// 認証情報を消し、ログアウトの状態にする。消すのに失敗しても、この起動の間はログアウトの状態にする
     func signOut() throws(AppError)
+
+    /// アクセストークンを使う操作を、更新の決まりに沿って行う（ADR 0011）。
+    /// - 期限まで 5 分以内なら、先に更新したトークンで呼ぶ
+    /// - 操作が `.unauthorized` を投げたら、1 回だけ更新してやり直す。それでもだめならログアウトの状態にする
+    /// - ログインしていない、または更新を拒否されたら `.unauthorized` を投げる
+    func authorized<T>(_ operation: (_ accessToken: String) async throws(AppError) -> T) async throws(AppError) -> T
 }

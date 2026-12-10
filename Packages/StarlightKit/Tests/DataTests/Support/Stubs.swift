@@ -128,3 +128,48 @@ final class StubUserRemoteDataSource: UserRemoteDataSource {
         return try self._results.removeFirst().get()
     }
 }
+
+/// Device Flow の通信の Stub。更新の結果を順番に返し、呼ばれた回数と送られたリフレッシュトークンを残す。
+/// 更新は返す前に何度か実行を譲るので、そのあいだに別の呼び出しが割り込める（同時の更新をまとめるかの確認に使う）
+final class StubDeviceFlowService: DeviceFlowService {
+    private var _refreshResults: [Result<AuthCredential, AppError>]
+    private(set) var receivedRefreshTokens: [String] = []
+
+    init(refreshResults: [Result<AuthCredential, AppError>] = []) {
+        self._refreshResults = refreshResults
+    }
+
+    func requestDeviceCode(scope: String) async throws(AppError) -> DeviceAuthorization {
+        throw .network
+    }
+
+    func pollToken(deviceCode: String) async throws(AppError) -> DeviceTokenPollResult {
+        throw .network
+    }
+
+    func refresh(refreshToken: String) async throws(AppError) -> AuthCredential {
+        self.receivedRefreshTokens.append(refreshToken)
+        for _ in 0..<10 {
+            await Task.yield()
+        }
+        guard !self._refreshResults.isEmpty else {
+            throw .network
+        }
+        return try self._refreshResults.removeFirst().get()
+    }
+}
+
+extension LiveAuthRepository {
+    /// テスト用の組み立て。指定しなければ、更新は呼ばれると失敗し、時計は `LiveAuthRepository.testNow` で止まる
+    static func make(
+        tokenStore: StubTokenStore,
+        userSource: StubUserRemoteDataSource = StubUserRemoteDataSource([]),
+        deviceFlow: StubDeviceFlowService = StubDeviceFlowService(),
+        now: Date = LiveAuthRepository.testNow
+    ) -> LiveAuthRepository {
+        LiveAuthRepository(tokenStore: tokenStore, userSource: userSource, deviceFlow: deviceFlow, now: { now })
+    }
+
+    /// テストで使う「今」の時刻
+    static let testNow = Date(timeIntervalSince1970: 1_000_000)
+}

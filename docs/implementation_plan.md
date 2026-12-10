@@ -278,8 +278,8 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **コミット**: `feat: #N AuthRepository を追加`
 
 ### Step 32: トークンの更新
-- **概要**: `AuthRepository` に、API を呼ぶ前のアクセストークンの取得（期限の 5 分前なら先に更新する）と、401 のときの 1 回だけの更新を足す。更新は同時に 1 つだけ走らせ、走っている更新があればその結果を待つ。新しい 1 組を保存してから使う。更新が拒否されたら、ログアウト状態にする（ADR 0011）
-- **対象ファイル**: `Sources/Data/Auth/LiveAuthRepository.swift`
+- **概要**: `AuthRepository` に `authorized(_:)` を足す。アクセストークンを使う操作をこれで包むと、期限の 5 分前なら先に更新し、401 のときは 1 回だけ更新してやり直す。起動時の `GET /user` もこれを通す。更新は同時に 1 つだけ走らせ、走っている更新があればその結果を待つ。新しい 1 組を保存してから使う。更新が拒否されたら、ログアウト状態にする（ADR 0011）
+- **対象ファイル**: `Sources/Domain/AuthRepository.swift`、`Sources/Data/Auth/LiveAuthRepository.swift`
 - **依存**: Step 31
 - **テスト**: 時計を差し替えて、期限前は更新しない・5 分前なら更新する。同時に 2 回求めても更新は 1 回。401 で 1 回だけ更新する。拒否でログアウト状態になる。保存に失敗したときの扱い
 - **コミット**: `feat: #N トークンの更新を追加`
