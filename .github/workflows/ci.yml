@@ -1,0 +1,60 @@
+name: CI
+
+# 公開リポジトリでは標準の GitHub ホストランナーが無料なので、すべての PR と main へのプッシュで動かす。
+# xcode-27 は標準のランナーのラベル（-xlarge が付くものは有料の大きいランナー）
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=27.2
+
+jobs:
+  lint:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: SwiftLint をインストール
+        run: brew install swiftlint
+      - name: SwiftLint
+        run: swiftlint lint --strict
+      - name: swift-format
+        run: >
+          swift format lint --strict --recursive
+          Starlight StarlightUITests
+          Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
+
+  package-tests:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: パッケージの単体テスト
+        working-directory: Packages/StarlightKit
+        run: >
+          xcodebuild test
+          -scheme StarlightKit-Package
+          -destination "$DESTINATION"
+          CODE_SIGNING_ALLOWED=NO
+
+  app-tests:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: アプリのビルドと UI テスト
+        run: >
+          xcodebuild test
+          -project Starlight.xcodeproj
+          -scheme Starlight
+          -destination "$DESTINATION"
+          CODE_SIGNING_ALLOWED=NO
