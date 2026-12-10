@@ -29,9 +29,9 @@ public struct RootView: View {
         }
     }
 
-    /// 詳細画面。PR 6 で本物の詳細画面に置き換えるまでの仮の表示
+    /// 詳細画面。ViewModel は画面ごとに作る（似ているリポジトリへ進むと、別の ViewModel の詳細を積む）
     private func _detail(id: GitRepoID) -> some View {
-        Text(verbatim: self._repository.gitRepo(id: id)?.fullName ?? "")
+        GitRepoDetailView(viewModel: GitRepoDetailViewModel(id: id, repository: self._repository))
     }
 
     @ViewBuilder private var _detailRoot: some View {
