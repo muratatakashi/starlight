@@ -94,8 +94,8 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 # パッケージの単体テスト（パッケージのディレクトリで実行する。StarlightKit-Package スキームはそこでしか出ない）
 cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
-# アプリのビルド
-xcodebuild build -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+# アプリのビルドと UI テスト
+xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
 # Lint（どちらも 0 件で通す）
 swiftlint lint --strict
@@ -103,6 +103,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 ```
 
 - `project.xcproj` は Xcode 27 の JSON 形式。パッケージの製品をアプリにリンクするには、ターゲットの `package-product-members` に `{ "package": "StarlightKit", "product-name": "<製品名>", "build-phase": { "build-phase": "frameworks" } }` を足す
+- ターゲット間の依存は `{ "kind": "localTarget", "target": "<ターゲット名>" }`。スキームは自動生成だとテストが入らないので、共有スキーム `xcshareddata/xcschemes/Starlight.xcscheme` で UI テストを指定している（`BlueprintIdentifier` はターゲットの `id`）
 - ビルドや Xcode を開いたときに `project.xcproj` が書き換わることがある。意図しない書き換えはコミットしない
 
 ## Git 運用
