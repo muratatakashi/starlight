@@ -15,7 +15,7 @@
 - ログインには、OAuth アプリの Device Flow を使う
   1. `POST https://github.com/login/device/code`（`client_id`、`scope=public_repo`）でコードを取る
   2. `user_code` を画面に出し、`verification_uri` をブラウザで開いてもらう
-  3. `POST https://github.com/login/oauth/access_token` を `interval` 秒おきにポーリングする。`slow_down` が返ったら、返ってきた新しい `interval` に延ばす。`expired_token` ならやり直しを促す。`access_denied` ならキャンセルとして扱う
+  3. `POST https://github.com/login/oauth/access_token` を `interval` 秒おきにポーリングする。`slow_down` が返ったら、返ってきた新しい `interval` に延ばす。`expired_token` ならやり直しを促す。`access_denied` ならキャンセルとして扱う。通信の失敗（オフライン・タイムアウトなど）では終えず、コードの期限まで同じ間隔で続ける（終えると、ブラウザで入れたコードを入れ直すことになるため）
 - client ID はビルド設定（xcconfig）に置く。client ID は公開してよい値
 - access token は Keychain に保存する。Keychain の読み書きはプロトコル（`TokenStore`）の後ろに置き、テストでは差し替える
 - API が 401 を返したら、トークンを消してログアウトの状態にし、ログインを促す

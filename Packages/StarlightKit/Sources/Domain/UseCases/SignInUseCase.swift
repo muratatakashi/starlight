@@ -20,6 +20,7 @@ public protocol SignInUseCase: AnyObject {
     func requestCode() async throws(AppError) -> DeviceAuthorization
 
     /// 許可されるまでポーリングし、許可されたら認証情報を保存してログインの状態にする。
+    /// 通信の失敗（`.offline`・`.network`）では終えず、コードの期限まで続ける。それ以外のエラーは投げる。
     /// 取り消しは、呼んだ側の Task を取り消して行う
     func waitForAuthorization(_ authorization: DeviceAuthorization) async throws(AppError) -> SignInOutcome
 }
@@ -64,6 +65,11 @@ public final class LiveSignInUseCase: SignInUseCase {
                 // 取り消しで通信が切れたときは、エラーではなく取り消しとして扱う
                 if Task.isCancelled {
                     return .cancelled
+                }
+                // 通信の失敗は一時的なものとみなし、期限が来るまで同じ間隔で続ける。
+                // ここで終えると、使う人はブラウザで入れたコードを入れ直すことになる
+                if error == .offline || error == .network {
+                    continue
                 }
                 throw error
             }

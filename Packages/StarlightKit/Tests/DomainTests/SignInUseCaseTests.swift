@@ -112,12 +112,44 @@ struct SignInUseCaseTests {
         #expect(repository.signedInCredentials.isEmpty)
     }
 
-    /// ポーリングが通信エラーになったら、そのエラーを投げること
-    @Test func pollErrorIsThrown() async {
-        let deviceFlow = StubDeviceFlowService(pollResults: [.success(.pending), .failure(.network)])
+    /// ポーリングが通信エラー（オフライン・通信の失敗）になっても、同じ間隔でポーリングを続けること。
+    /// コードを入れ直させないため、期限が来るまでは一時的な失敗として扱う
+    @Test(arguments: [AppError.offline, AppError.network])
+    func keepsPollingOnNetworkError(error: AppError) async throws {
+        let deviceFlow = StubDeviceFlowService(pollResults: [
+            .failure(error), .failure(error), .success(.authorized(.sample)),
+        ])
+        let repository = StubAuthRepository()
+        let clock = StubClock()
+        let useCase = self.makeUseCase(deviceFlow: deviceFlow, repository: repository, clock: clock)
+
+        let outcome = try await useCase.waitForAuthorization(.sample(interval: 5))
+
+        #expect(outcome == .signedIn)
+        #expect(clock.sleptSeconds == [5, 5, 5])
+        #expect(repository.signedInCredentials == [.sample])
+    }
+
+    /// 通信エラーが続いたまま期限を過ぎたら、期限切れで終わること
+    @Test func endsAsExpiredWhenNetworkErrorsContinue() async throws {
+        let deviceFlow = StubDeviceFlowService(pollResults: [
+            .failure(.offline), .failure(.offline), .failure(.offline),
+        ])
         let useCase = self.makeUseCase(deviceFlow: deviceFlow)
 
-        await #expect(throws: AppError.network) {
+        let outcome = try await useCase.waitForAuthorization(.sample(expiresIn: 12, interval: 5))
+
+        #expect(outcome == .expired)
+        #expect(deviceFlow.receivedDeviceCodes.count == 2)
+    }
+
+    /// 通信エラー以外（応答の形が不正、想定外のステータス）は続けても直らないので、そのエラーを投げること
+    @Test(arguments: [AppError.decoding, AppError.invalidResponse(statusCode: 200)])
+    func throwsNonNetworkError(error: AppError) async {
+        let deviceFlow = StubDeviceFlowService(pollResults: [.success(.pending), .failure(error)])
+        let useCase = self.makeUseCase(deviceFlow: deviceFlow)
+
+        await #expect(throws: error) {
             try await useCase.waitForAuthorization(.sample())
         }
     }
