@@ -293,7 +293,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 ### Step 34: ログインの画面
 - **概要**: `SignInViewModel` とシート（`user_code` の表示とコピー、`verification_uri` を開くボタン、待っている間の表示、期限切れのやり直し）。ナビゲーションバーのアカウントのボタン（ログイン / ログアウト）
-- **対象ファイル**: `Sources/FeaturesMVVM/SignIn/`
+- **対象ファイル**: `Sources/FeaturesMVVM/SignIn/`（`SignInViewModel`・`SignInSheet`・`AccountViewModel`・`AccountButton`）、`Sources/FeaturesMVVM/RootView.swift`、`Sources/FeaturesMVVM/Preview/PreviewAuth.swift`、`Sources/Data/Auth/AuthFactory.swift`（UI テスト用の組み立てを含む）、`Starlight/CompositionRoot.swift`、`Tests/FeaturesMVVMTests/SignInViewModelTests.swift`・`AccountViewModelTests.swift`
 - **依存**: Step 33
 - **テスト**: ViewModel の状態遷移。プレビューで目視
 - **コミット**: `feat: #N ログインの画面を追加`

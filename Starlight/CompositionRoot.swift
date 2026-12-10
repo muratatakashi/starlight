@@ -8,17 +8,44 @@ import Foundation
 struct CompositionRoot {
     let repository: any GitRepoRepository
     let navigation: AppNavigation
+    let authRepository: any AuthRepository
+    let signIn: any SignInUseCase
+    let signOut: any SignOutUseCase
 
     /// 起動引数 `-UITest` があれば、アプリに入れた JSON を返し、スターをメモリ上だけに保存する。
+    /// ログインもネットワークと Keychain に出ず、ログインしていない状態から始める。
     /// UI テストがネットワークや前回の状態に左右されないようにするため
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> CompositionRoot {
         let repository: any GitRepoRepository
+        let auth: AuthComponents
         if arguments.contains("-UITest") {
             repository = GitRepoRepositoryFactory.uiTest(fixture: Self._loadFixture())
+            auth = AuthFactory.uiTest()
         } else {
             repository = GitRepoRepositoryFactory.live()
+            auth = AuthFactory.live(
+                clientID: Self._clientID(),
+                keychainService: Bundle.main.bundleIdentifier ?? "Starlight"
+            )
         }
-        return CompositionRoot(repository: repository, navigation: AppNavigation())
+        return CompositionRoot(
+            repository: repository,
+            navigation: AppNavigation(),
+            authRepository: auth.repository,
+            signIn: LiveSignInUseCase(deviceFlow: auth.deviceFlow, authRepository: auth.repository),
+            signOut: LiveSignOutUseCase(authRepository: auth.repository)
+        )
+    }
+
+    /// Info.plist の `GitHubClientID`（`Config/Starlight.xcconfig` の `GITHUB_CLIENT_ID`）を読む
+    private static func _clientID() -> String {
+        guard
+            let clientID = Bundle.main.object(forInfoDictionaryKey: "GitHubClientID") as? String,
+            !clientID.isEmpty
+        else {
+            preconditionFailure("Info.plist に GitHubClientID がありません。Config/Starlight.xcconfig を確かめてください")
+        }
+        return clientID
     }
 
     private static func _loadFixture() -> Data {
