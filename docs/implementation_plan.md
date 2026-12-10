@@ -257,17 +257,17 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 ### PR 8：ログイン（段階 2）
 
 ### Step 29: トークンの保存先
-- **概要**: `TokenStore` プロトコル（`Domain`）と、Keychain の実装（`Data`）
+- **概要**: `TokenStore` プロトコル（`Domain`）と、Keychain の実装（`Data`）。アクセストークン・その期限・リフレッシュトークン・その期限を 1 組（`AuthCredential`）にして、Keychain の 1 項目に保存する（ADR 0011）
 - **対象ファイル**: `Sources/Domain/TokenStore.swift`、`Sources/Data/KeychainTokenStore.swift`
 - **依存**: PR 1
 - **テスト**: 保存・読み込み・削除（Keychain はシミュレータで動くので実物で確かめる。共有しない専用の service 名を使う）
 - **コミット**: `feat: #N トークンの保存先を Keychain に追加`
 
 ### Step 30: Device Flow のクライアント
-- **概要**: `DeviceFlowClient`。`POST /login/device/code`、`POST /login/oauth/access_token`。エラーコード（`authorization_pending`・`slow_down`・`expired_token`・`access_denied`）を型にする
+- **概要**: `DeviceFlowClient`。`POST /login/device/code`、`POST /login/oauth/access_token`。エラーコード（`authorization_pending`・`slow_down`・`expired_token`・`access_denied`）を型にする。応答の `expires_in`・`refresh_token`・`refresh_token_expires_in` を読む。リフレッシュトークンでの更新（`grant_type=refresh_token`）も持つ
 - **対象ファイル**: `Sources/Data/DeviceFlowClient.swift`
 - **依存**: Step 13
-- **テスト**: `URLProtocol` の Stub で、各応答の変換。送るパラメータに `client_secret` がないこと
+- **テスト**: `URLProtocol` の Stub で、各応答の変換（期限は受け取った時刻からの時刻にする）。更新で送るパラメータ。どのリクエストにも `client_secret` がないこと
 - **コミット**: `feat: #N Device Flow のクライアントを追加`
 
 ### Step 31: AuthRepository
@@ -277,84 +277,91 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **テスト**: 起動時のログイン状態の復元、401 でログアウト状態になる
 - **コミット**: `feat: #N AuthRepository を追加`
 
-### Step 32: SignInUseCase と SignOutUseCase
+### Step 32: トークンの更新
+- **概要**: `AuthRepository` に、API を呼ぶ前のアクセストークンの取得（期限の 5 分前なら先に更新する）と、401 のときの 1 回だけの更新を足す。更新は同時に 1 つだけ走らせ、走っている更新があればその結果を待つ。新しい 1 組を保存してから使う。更新が拒否されたら、ログアウト状態にする（ADR 0011）
+- **対象ファイル**: `Sources/Data/LiveAuthRepository.swift`
+- **依存**: Step 31
+- **テスト**: 時計を差し替えて、期限前は更新しない・5 分前なら更新する。同時に 2 回求めても更新は 1 回。401 で 1 回だけ更新する。拒否でログアウト状態になる。保存に失敗したときの扱い
+- **コミット**: `feat: #N トークンの更新を追加`
+
+### Step 33: SignInUseCase と SignOutUseCase
 - **概要**: ポーリング（`interval` を守る、`slow_down` で延ばす、期限切れ・拒否で終わる、取り消せる）、トークンの保存、ユーザーの取得。ログアウトはトークンとスター状態を消す
 - **対象ファイル**: `Sources/Domain/UseCases/SignInUseCase.swift`、`SignOutUseCase.swift`
 - **依存**: Step 31
 - **テスト**: 時計を差し替えて待たずに、ポーリングの間隔・延長・終了・取り消し
 - **コミット**: `feat: #N ログインとログアウトのユースケースを追加`
 
-### Step 33: ログインの画面
+### Step 34: ログインの画面
 - **概要**: `SignInViewModel` とシート（`user_code` の表示とコピー、`verification_uri` を開くボタン、待っている間の表示、期限切れのやり直し）。ナビゲーションバーのアカウントのボタン（ログイン / ログアウト）
 - **対象ファイル**: `Sources/FeaturesMVVM/SignIn/`
-- **依存**: Step 32
+- **依存**: Step 33
 - **テスト**: ViewModel の状態遷移。プレビューで目視
 - **コミット**: `feat: #N ログインの画面を追加`
 
-### Step 34: 実際の GitHub でログインする ⚠️
+### Step 35: 実際の GitHub でログインする ⚠️
 - **概要**: 作者が登録した OAuth アプリ（Device Flow を有効にしたもの）の client ID で、シミュレータからログイン・ログアウトする
 - **対象ファイル**: 問題があったところ
-- **依存**: Step 33、Step 6（client ID）
-- **テスト**: ログイン → アプリを起動し直してもログインしたまま → ログアウト。作者の GitHub の「Authorized OAuth Apps」にアプリが出る
+- **依存**: Step 34、Step 6（client ID）
+- **テスト**: ログイン → アプリを起動し直してもログインしたまま → ログアウト。作者の GitHub の「Authorized OAuth Apps」にアプリが出る。保存した期限を過去にずらして起動し、client secret なしで更新できること（ADR 0011 の「確かめること」）
 - **コミット**: 直したものがあれば `fix: #N …`
 
 ### PR 9：スターを GitHub API へ（段階 2）
 
-### Step 35: スター状態の確認
+### Step 36: スター状態の確認
 - **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る
 - **対象ファイル**: `Sources/Data/StarStatusChecker.swift`
 - **依存**: PR 8
 - **テスト**: 204 / 404 / その他のエラー、同時数の上限
 - **コミット**: `feat: #N スター状態の確認を追加`
 
-### Step 36: GitHub のスターの保存先
+### Step 37: GitHub のスターの保存先
 - **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする
 - **対象ファイル**: `Sources/Data/GitHubStarService.swift`
-- **依存**: Step 35
+- **依存**: Step 36
 - **テスト**: 送るメソッドとパス、204 で成功、401 で `.unauthorized`
 - **コミット**: `feat: #N GitHub のスターの保存先を追加`
 
-### Step 37: Repository を差し替える
+### Step 38: Repository を差し替える
 - **概要**: ふだんの組み立てで、スターの保存先を `GitHubStarService` に、スター状態を `StarStatusChecker` に替える。ログアウトしたらスター状態を消す。UI テスト用は `LocalStarStore` のまま
 - **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`
-- **依存**: Step 36
+- **依存**: Step 37
 - **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す
 - **コミット**: `feat: #N スターの保存先を GitHub API に差し替える`
 
-### Step 38: ToggleStarUseCase ⚠️
+### Step 39: ToggleStarUseCase ⚠️
 - **概要**: ログインを確かめ、未ログインなら `.unauthorized` を返す。詳細の ViewModel を、Repository を直接呼ぶ形からこのユースケースを呼ぶ形に替え、`.unauthorized` でログインのシートを出す
 - **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面
-- **依存**: Step 37、Step 33
+- **依存**: Step 38、Step 34
 - **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新
 - **コミット**: `feat: #N スターの付け外しをユースケースに移す`
 
-### Step 39: 段階 2 の振り返り
+### Step 40: 段階 2 の振り返り
 - **概要**: 段階 1 → 2 で変えたファイルを `git diff --stat` で数え、画面の層で変えたところとその理由を ADR 0004 の「影響」に書く
 - **対象ファイル**: `docs/adr/0004-staged-star-migration.md`
-- **依存**: Step 38
+- **依存**: Step 39
 - **テスト**: 書いた差分の数が `git diff --stat` と合う
 - **コミット**: `docs: #N スターの差し替えで変えたところを ADR 0004 に記録`
 
 ### PR 10：仕上げと README
 
-### Step 40: Dynamic Type・VoiceOver・ダークモードの点検
+### Step 41: Dynamic Type・VoiceOver・ダークモードの点検
 - **概要**: 最大の文字サイズでのレイアウト、VoiceOver のラベル、ダークモード、iPad の確認。アクセシビリティの監査（`performAccessibilityAudit`）
 - **対象ファイル**: 問題があったところ
 - **依存**: PR 9
 - **テスト**: スクリーンショットで確認
 - **コミット**: `fix: #N …`
 
-### Step 41: スクリーンショット
+### Step 42: スクリーンショット
 - **概要**: iPhone / iPad × ライト / ダークで撮る。写るのは公開リポジトリの情報だけにする
 - **対象ファイル**: `docs/screenshots/`
-- **依存**: Step 40
+- **依存**: Step 41
 - **テスト**: 目で確認
 - **コミット**: `docs: #N スクリーンショットを追加`
 
-### Step 42: README
+### Step 43: README
 - **概要**: 動かし方（OAuth アプリの登録を含む）、設計の概要、学んだこと（とくに段階 1 → 2 の差分とユースケースの置き方）、採用しなかった案、今後（TCA 版、ページネーション）
 - **対象ファイル**: `README.md`
-- **依存**: Step 41
+- **依存**: Step 42
 - **テスト**: リンクと画像が実在するファイルを指す
 - **コミット**: `docs: #N README を書く`
 
@@ -373,8 +380,9 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 | 16 | SwiftData とデフォルト MainActor の組み合わせ | 元にしたアプリと同じ形（`@Model` を `Data` に閉じ込める）にする |
 | 23 | 畳まれた `NavigationSplitView` の中の `NavigationStack` | 元にしたアプリで動いた形を写す |
 | 28 | 自前の開閉アニメーションを、アバター（正方形・円形）に合わせる | 縦横比 1:1 で枠を作る。角丸の扱いを変える |
-| 34 | 作者の OAuth アプリの準備ができていない | PR 8 の Step 33 までは Stub で進め、Step 34 だけ後回しにする |
-| 38 | 段階 2 で画面の層（詳細の ViewModel）を変えることになる | 想定した変更として ADR 0004 に記録する（Step 39） |
+| 35 | 作者の OAuth アプリの準備ができていない | PR 8 の Step 34 までは Stub で進め、Step 35 だけ後回しにする |
+| 35 | OAuth アプリでは client secret なしでトークンを更新できない | 更新に失敗したらログアウトする動きのまま出し、8 時間ごとのログインになることを ADR 0011 に追記して作者に相談する |
+| 39 | 段階 2 で画面の層（詳細の ViewModel）を変えることになる | 想定した変更として ADR 0004 に記録する（Step 40） |
 
 ## 進捗
 
@@ -385,6 +393,6 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - [x] PR 5：一覧と検索（Step 21〜24）
 - [x] PR 6：詳細とスター（Step 25〜27）
 - [x] PR 7：画像ビューア（Step 28）
-- [ ] PR 8：ログイン（Step 29〜34）
-- [ ] PR 9：スターを GitHub API へ（Step 35〜39）
-- [ ] PR 10：仕上げと README（Step 40〜42）
+- [ ] PR 8：ログイン（Step 29〜35）
+- [ ] PR 9：スターを GitHub API へ（Step 36〜40）
+- [ ] PR 10：仕上げと README（Step 41〜43）
