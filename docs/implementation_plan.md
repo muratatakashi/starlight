@@ -1,0 +1,390 @@
+# 実装計画：Starlight
+
+- 設計: [design.md](design.md)、ADR: [adr/](adr)、方針: [CLAUDE.md](../CLAUDE.md)
+
+## 前提
+
+### PR の分け方
+
+PR ごとに issue を作る（各 PR に着手するときに作成する）。ブランチとコミットの `#N` は、その PR の issue 番号。どの PR も `main` から切り、`main` へマージする。
+
+| PR | 内容 | ブランチ | ステップ | 段階（ADR 0004） |
+| --- | --- | --- | --- | --- |
+| 1 | プロジェクト設定 | `feature/project_setup_#N` | 1〜6 | ― |
+| 2 | Domain | `feature/domain_#N` | 7〜11 | 1 |
+| 3 | Data（検索・キャッシュ・ローカルのスター） | `feature/data_#N` | 12〜18 | 1 |
+| 4 | DesignSystem | `feature/design_system_#N` | 19〜20 | 1 |
+| 5 | 一覧と検索 | `feature/repo_list_#N` | 21〜24 | 1 |
+| 6 | 詳細とスター | `feature/repo_detail_#N` | 25〜27 | 1 |
+| 7 | 画像ビューア | `feature/image_viewer_#N` | 28 | 1 |
+| 8 | ログイン | `feature/sign_in_#N` | 29〜34 | 2 |
+| 9 | スターを GitHub API へ | `feature/github_star_#N` | 35〜39 | 2 |
+| 10 | 仕上げと README | `feature/polish_#N` | 40〜42 | ― |
+
+### 進め方
+
+- 1 ステップ = 1 コミット
+- テストのあるステップは TDD で進める。テストを先に書いて失敗を確認し、実装して通してから、テストと実装を 1 コミットにする
+- コミット前に、ステップの「テスト」欄の確認と Lint を通す（Step 3 で Lint を入れたあと）
+- 元にしたアプリのコードは、層ごとに写しながら作り直す。名前・コメント・テストのデータに、元にしたアプリの言葉を残さない（各 PR の最後に grep で確かめる）
+
+### コマンド（Step 2 で確定させ、CLAUDE.md に書く）
+
+```bash
+# パッケージの単体テスト（パッケージのディレクトリで実行する）
+cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+
+# アプリのビルドと UI テスト
+xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+
+# Lint
+swiftlint lint --strict
+swift format lint --strict --recursive Starlight StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
+```
+
+## 実装ステップ
+
+### PR 1：プロジェクト設定
+
+### Step 1: Xcode のプロジェクトを作る ⚠️
+- **概要**: アプリのターゲット `Starlight` を作る。Swift 6、デフォルト分離は MainActor、iOS 27.0 以上、iPhone / iPad のみ。元にしたアプリのプロジェクトファイル（Xcode 27 の JSON 形式）を写して名前とバンドル ID を変えるか、Xcode の新規作成で作る
+- **対象ファイル**: `Starlight.xcodeproj/`、`Starlight/StarlightApp.swift`、`Starlight/Assets.xcassets`
+- **依存**: なし
+- **テスト**: `xcodebuild build` が iPhone 17（iOS 27.2）向けに成功する。`-showBuildSettings` で設定値を確認する。プロジェクトファイルに元にしたアプリの名前が残っていないことを grep で確認する
+- **コミット**: `chore: #N Xcode のプロジェクトを作る`
+
+### Step 2: ローカルパッケージを作ってアプリにリンクする ⚠️
+- **概要**: `Packages/StarlightKit` に `Domain` / `Data` / `DesignSystem` / `FeaturesMVVM` と、`DomainTests` / `DataTests` / `FeaturesMVVMTests` を作る。依存は設計書 §3.1 のとおり。Kingfisher（8.17.0 以上）を `DesignSystem` に足す。アプリから仮の `RootView` を表示する。確定したコマンドを CLAUDE.md に書く
+- **対象ファイル**: `Packages/StarlightKit/Package.swift`、各モジュールの仮ファイル、`project.xcproj`、`CLAUDE.md`
+- **依存**: Step 1
+- **テスト**: パッケージのテスト（空のテスト 1 件ずつ）とアプリのビルドが通る
+- **コミット**: `chore: #N ローカルパッケージ StarlightKit を作る`
+
+### Step 3: Lint を入れる
+- **概要**: `.swiftlint.yml`（custom_rules：`_` で始める private の名前、`>` / `>=` の禁止）と `.swift-format` を置く。元にしたアプリの設定を写す
+- **対象ファイル**: `.swiftlint.yml`、`.swift-format`
+- **依存**: Step 2
+- **テスト**: `swiftlint lint --strict` と `swift format lint --strict …` が 0 件。わざと規約違反を書いたファイルで検出されることを確かめてから消す
+- **コミット**: `chore: #N SwiftLint と swift-format を入れる`
+
+### Step 4: UI テストのターゲットを足す ⚠️
+- **概要**: `StarlightUITests` を足し、共有スキーム `Starlight.xcscheme` に UI テストを入れる
+- **対象ファイル**: `StarlightUITests/`、`project.xcproj`、`xcshareddata/xcschemes/Starlight.xcscheme`
+- **依存**: Step 2
+- **テスト**: 空の UI テスト 1 件が `xcodebuild test -scheme Starlight` で通る
+- **コミット**: `chore: #N UI テストのターゲットを足す`
+
+### Step 5: CI を作る ⚠️
+- **概要**: GitHub Actions でビルド・パッケージの単体テスト・UI テスト・Lint を流す。すべての PR と `main` へのプッシュで動かす。**標準のランナー**を使う（大きいランナーは公開リポジトリでも有料）。Xcode 27.2 が入った標準のランナーのラベルを確かめてから決める
+- **対象ファイル**: `.github/workflows/ci.yml`
+- **依存**: Step 3、Step 4
+- **テスト**: この PR で CI の全ジョブが成功する。ジョブのログで、使ったランナーが標準のものであることを確かめる
+- **コミット**: `ci: #N GitHub Actions でビルド・テスト・Lint を流す`
+
+### Step 6: OAuth アプリの client ID を置く場所を作る
+- **概要**: `Config/Starlight.xcconfig` に `GITHUB_CLIENT_ID` を置き、Info.plist 経由でアプリから読めるようにする。値は PR 8 までに作者が登録した OAuth アプリのものを入れる（公開してよい値）
+- **対象ファイル**: `Config/Starlight.xcconfig`、`project.xcproj`、Info.plist の設定
+- **依存**: Step 1
+- **テスト**: ビルドした Info.plist に値が入っていることを確かめる
+- **コミット**: `chore: #N OAuth アプリの client ID をビルド設定に置く`
+
+### PR 2：Domain
+
+### Step 7: 基本の型
+- **概要**: `GitRepoID`、`GitRepo`（`fullName`・`owner`・`description`・`language`・`topics`・`forksCount`・`starCount`・`isStarred`）、`GitRepoOwner`（`login`・`avatarURL`）、`SearchQuery`（既定の検索語）、`AppError`
+- **対象ファイル**: `Sources/Domain/GitRepo.swift` など、`Tests/DomainTests/`
+- **依存**: PR 1
+- **テスト**: `SearchQuery.default` の検索語と並び順、`AppError` の等値
+- **コミット**: `feat: #N Domain の基本の型を追加`
+
+### Step 8: スター数の計算
+- **概要**: `StarCount.resolve(serverCount:serverIsStarred:isStarred:)`。負にならない
+- **対象ファイル**: `Sources/Domain/StarCount.swift`、`Tests/DomainTests/StarCountTests.swift`
+- **依存**: Step 7
+- **テスト**: 4 通りの組み合わせと、0 件で矛盾したときに負にならないこと
+- **コミット**: `feat: #N スター数の計算を追加`
+
+### Step 9: 似ているリポジトリの選定
+- **概要**: `GitRepoRecommender`。Jaccard 係数 → 言語 → スター数 → id。件数は引数
+- **対象ファイル**: `Sources/Domain/GitRepoRecommender.swift`、`Tests/DomainTests/GitRepoRecommenderTests.swift`
+- **依存**: Step 7
+- **テスト**: 対象を除く、各段の優先順位、トピックが両方とも空のとき 0、件数に満たないとき、入力の順を変えても同じ結果
+- **コミット**: `feat: #N 似ているリポジトリの選定を追加`
+
+### Step 10: Repository のプロトコル
+- **概要**: `GitRepoRepository`（`gitRepos`、`search(_:)`、`refresh()`、`gitRepo(id:)`、`setStarred(_:id:)`）と、検索の結果（`fresh` / `cached(reason:)`）
+- **対象ファイル**: `Sources/Domain/GitRepoRepository.swift`
+- **依存**: Step 7
+- **テスト**: ビルドが通る（振る舞いは PR 3 の実装でテストする）
+- **コミット**: `feat: #N GitRepoRepository のプロトコルを追加`
+
+### Step 11: 用語集
+- **概要**: `GitRepo` と Repository パターンの区別、スター数の土台と表示、段階 1 / 2 を `docs/glossary.md` に書く
+- **対象ファイル**: `docs/glossary.md`
+- **依存**: Step 7〜10
+- **テスト**: リンクが実在するファイルを指す
+- **コミット**: `docs: #N 用語集を追加`
+
+### PR 3：Data（検索・キャッシュ・ローカルのスター）
+
+### Step 12: DTO とデコード
+- **概要**: 検索の応答（`total_count`・`items`）と、リポジトリ・オーナーの DTO。壊れた要素は飛ばしてログに残す。fixture は Swift の小さなリポジトリを模した**自作の JSON**（実在のデータを写さない）
+- **対象ファイル**: `Sources/Data/DTO/`、`Sources/Data/GitRepoDecoder.swift`、`Tests/DataTests/Fixtures/search.json`
+- **依存**: PR 2
+- **テスト**: 全項目の変換、`description` / `language` が null、`topics` がない、壊れた要素を飛ばす、有効な要素がなければ `.decoding`
+- **コミット**: `feat: #N 検索の応答の DTO とデコードを追加`
+
+### Step 13: API クライアント
+- **概要**: `GitHubAPIClient`。`Accept: application/vnd.github+json`、API のバージョンのヘッダ、15 秒のタイムアウト、`URLCache` を使わない。ステータスコードと `URLError` を `AppError` に変換する。403 / 429 で `x-ratelimit-remaining: 0` なら `.rateLimited(resetAt:)`
+- **対象ファイル**: `Sources/Data/GitHubAPIClient.swift`、`Tests/DataTests/Support/StubURLProtocol.swift`
+- **依存**: Step 12
+- **テスト**: `URLProtocol` の Stub で、成功・各エラー・レート制限（リセット時刻の読み取り）・ヘッダ
+- **コミット**: `feat: #N GitHub の API クライアントを追加`
+
+### Step 14: 検索のデータソース
+- **概要**: `SearchRemoteDataSource`。`q`・`sort=stars`・`order=desc` を組み立てて呼ぶ
+- **対象ファイル**: `Sources/Data/SearchRemoteDataSource.swift`
+- **依存**: Step 13
+- **テスト**: 組み立てた URL のクエリ、生の JSON を返すこと
+- **コミット**: `feat: #N 検索のデータソースを追加`
+
+### Step 15: 検索結果のキャッシュ
+- **概要**: `SearchResponseCache`。既定の検索語の結果だけを Caches の `search.json` にアトミックに書く
+- **対象ファイル**: `Sources/Data/SearchResponseCache.swift`
+- **依存**: Step 12
+- **テスト**: 未保存なら nil、保存と読み込み、上書き、別のインスタンスから読める、既定の保存先
+- **コミット**: `feat: #N 検索結果のキャッシュを追加`
+
+### Step 16: ローカルのスターの保存先 ⚠️
+- **概要**: `StarStore` プロトコル（`Data` の内部）と、SwiftData の `LocalStarStore`（`StarRecord`）。作れないときはメモリ上で続ける
+- **対象ファイル**: `Sources/Data/LocalStarStore.swift`
+- **依存**: PR 2
+- **テスト**: 空、保存と読み込み、上書き、同じ保存先の別インスタンスから読める
+- **コミット**: `feat: #N ローカルのスターの保存先を追加`
+
+### Step 17: Repository の実装
+- **概要**: `LiveGitRepoRepository`。検索（JSON の順）、既定の検索語ならキャッシュに保存、起動時の失敗はキャッシュへ切り替え、検索の失敗は今の一覧を残す、スターの楽観的更新と失敗時のロールバック、保存してあるスターを反映
+- **対象ファイル**: `Sources/Data/LiveGitRepoRepository.swift`
+- **依存**: Step 14〜16
+- **テスト**: 元にしたアプリの Repository のテストと同じ観点（取得、キャッシュへの切り替え、エラー、スターのトグル・ロールバック・再取得後も残る、Observation の通知）に、検索語ごとのキャッシュの扱いを足す
+- **コミット**: `feat: #N GitRepoRepository の実装を追加`
+
+### Step 18: Repository の組み立て
+- **概要**: `GitRepoRepositoryFactory`。ふだんの組み立てと、UI テスト用（fixture を返し、スターはメモリに保存）
+- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`
+- **依存**: Step 17
+- **テスト**: UI テスト用は fixture を返し、起動のたびにスターのない状態から始まる
+- **コミット**: `feat: #N Repository の組み立てを追加`
+
+### PR 4：DesignSystem
+
+### Step 19: 色・スターの表示・フローティングボタン
+- **概要**: スターの色（黄色系、ライト / ダーク）、`StarBadge`（一覧の行の数とアイコン）、`FloatingStarButton`（`star` / `star.fill`、`symbolEffect`、VoiceOver でトグル）
+- **対象ファイル**: `Sources/DesignSystem/`
+- **依存**: PR 1
+- **テスト**: プレビューで目視。アクセシビリティのラベルと値
+- **コミット**: `feat: #N スターの色とボタンを追加`
+
+### Step 20: RemoteImage
+- **概要**: Kingfisher で表示サイズに縮小してキャッシュ。アバターは円形でも使える。失敗時は SF Symbols を重ねる
+- **対象ファイル**: `Sources/DesignSystem/RemoteImage.swift`
+- **依存**: PR 1
+- **テスト**: ビルドで警告が出ないこと（strict concurrency）。プレビューで目視
+- **コミット**: `feat: #N RemoteImage を追加`
+
+### PR 5：一覧と検索
+
+### Step 21: 一覧の ViewModel
+- **概要**: `GitRepoListViewModel`。読み込み中 / 表示 / エラー、オフラインのバナー、プル更新、検索語の変更（0.5 秒待つ。空なら既定に戻す）、レート制限の表示
+- **対象ファイル**: `Sources/FeaturesMVVM/GitRepoList/GitRepoListViewModel.swift`、`Tests/FeaturesMVVMTests/`
+- **依存**: PR 2、PR 3（Stub は `FeaturesMVVMTests` に手書きする）
+- **テスト**: 元にしたアプリの一覧の ViewModel と同じ観点に、検索（待つ、前の検索を取り消す、空で既定に戻る）とレート制限を足す。時計はプロトコルで差し替える
+- **コミット**: `feat: #N 一覧の ViewModel を追加`
+
+### Step 22: 一覧の画面
+- **概要**: `GitRepoListView` と `GitRepoRow`（Equatable）、スケルトン、エラー画面、バナー、`.searchable`、String Catalog
+- **対象ファイル**: `Sources/FeaturesMVVM/GitRepoList/`、`Resources/Localizable.xcstrings`
+- **依存**: Step 21、PR 4
+- **テスト**: エラーの文言のテスト。プレビューで目視
+- **コミット**: `feat: #N 一覧の画面を追加`
+
+### Step 23: アプリの組み立てと遷移 ⚠️
+- **概要**: `CompositionRoot`、`AppNavigation`（選んだリポジトリと、詳細で積んだリポジトリ）、`RootView`（`NavigationSplitView`）。`-UITest` で UI テスト用の Repository を使う
+- **対象ファイル**: `Starlight/CompositionRoot.swift`、`Sources/FeaturesMVVM/Navigation/`
+- **依存**: Step 22
+- **テスト**: `AppNavigation` の単体テスト。iPhone と iPad のシミュレータで一覧が出ることを確かめる
+- **コミット**: `feat: #N アプリの組み立てと遷移を追加`
+
+### Step 24: 実際の API で動かす
+- **概要**: シミュレータで、既定の検索語の一覧、検索、オフライン（ネットワークを切る）、レート制限（短時間に検索を繰り返す）を確かめる。見つかった問題を直す
+- **対象ファイル**: 問題があったところ
+- **依存**: Step 23
+- **テスト**: スクリーンショットで確認し、PR に貼る
+- **コミット**: 直したものがあれば `fix: #N …`
+
+### PR 6：詳細とスター
+
+### Step 25: 詳細の ViewModel
+- **概要**: `GitRepoDetailViewModel`。id で取り出す、似ているリポジトリ 2 件、スターのトグル（段階 1 は Repository を直接呼ぶ）、ハプティクス用の回数、エラーのアラート
+- **対象ファイル**: `Sources/FeaturesMVVM/GitRepoDetail/GitRepoDetailViewModel.swift`
+- **依存**: PR 5
+- **テスト**: 元にしたアプリの詳細の ViewModel と同じ観点
+- **コミット**: `feat: #N 詳細の ViewModel を追加`
+
+### Step 26: 詳細の画面
+- **概要**: 名前・オーナー・トピック・言語・スター数・フォーク数・説明・アバター・似ているリポジトリのカード、フローティングボタン、似ているリポジトリへの遷移
+- **対象ファイル**: `Sources/FeaturesMVVM/GitRepoDetail/`
+- **依存**: Step 25
+- **テスト**: プレビューとシミュレータで目視。iPad で似ているリポジトリが詳細カラムに積まれる
+- **コミット**: `feat: #N 詳細の画面を追加`
+
+### Step 27: UI テスト
+- **概要**: 「詳細でスター → 一覧に戻ると数と色が変わっている」
+- **対象ファイル**: `StarlightUITests/StarFlowTests.swift`
+- **依存**: Step 26
+- **テスト**: UI テストが通る
+- **コミット**: `test: #N スターが一覧に反映される UI テストを追加`
+
+### PR 7：画像ビューア
+
+### Step 28: 全画面表示 ⚠️
+- **概要**: 元にしたアプリの `ZoomableImageViewer` と `ZoomableScrollView` を `DesignSystem` に写し、詳細のアバターから開く。Reduce Motion ではクロスフェード
+- **対象ファイル**: `Sources/DesignSystem/ZoomableImageViewer.swift`、`ZoomableScrollView.swift`、詳細の画面
+- **依存**: PR 6
+- **テスト**: シミュレータの画面録画で、開く・閉じる・下スワイプ・Reduce Motion を確かめる
+- **コミット**: `feat: #N アバターの全画面表示を追加`
+
+### PR 8：ログイン（段階 2）
+
+### Step 29: トークンの保存先
+- **概要**: `TokenStore` プロトコル（`Domain`）と、Keychain の実装（`Data`）
+- **対象ファイル**: `Sources/Domain/TokenStore.swift`、`Sources/Data/KeychainTokenStore.swift`
+- **依存**: PR 1
+- **テスト**: 保存・読み込み・削除（Keychain はシミュレータで動くので実物で確かめる。共有しない専用の service 名を使う）
+- **コミット**: `feat: #N トークンの保存先を Keychain に追加`
+
+### Step 30: Device Flow のクライアント
+- **概要**: `DeviceFlowClient`。`POST /login/device/code`、`POST /login/oauth/access_token`。エラーコード（`authorization_pending`・`slow_down`・`expired_token`・`access_denied`）を型にする
+- **対象ファイル**: `Sources/Data/DeviceFlowClient.swift`
+- **依存**: Step 13
+- **テスト**: `URLProtocol` の Stub で、各応答の変換。送るパラメータに `client_secret` がないこと
+- **コミット**: `feat: #N Device Flow のクライアントを追加`
+
+### Step 31: AuthRepository
+- **概要**: `AuthRepository` プロトコル（`Domain`、ログイン状態）と実装（`Data`）。起動時に Keychain のトークンで `GET /user` を呼び、401 ならトークンを消す
+- **対象ファイル**: `Sources/Domain/AuthRepository.swift`、`Sources/Data/LiveAuthRepository.swift`
+- **依存**: Step 29、Step 30
+- **テスト**: 起動時のログイン状態の復元、401 でログアウト状態になる
+- **コミット**: `feat: #N AuthRepository を追加`
+
+### Step 32: SignInUseCase と SignOutUseCase
+- **概要**: ポーリング（`interval` を守る、`slow_down` で延ばす、期限切れ・拒否で終わる、取り消せる）、トークンの保存、ユーザーの取得。ログアウトはトークンとスター状態を消す
+- **対象ファイル**: `Sources/Domain/UseCases/SignInUseCase.swift`、`SignOutUseCase.swift`
+- **依存**: Step 31
+- **テスト**: 時計を差し替えて待たずに、ポーリングの間隔・延長・終了・取り消し
+- **コミット**: `feat: #N ログインとログアウトのユースケースを追加`
+
+### Step 33: ログインの画面
+- **概要**: `SignInViewModel` とシート（`user_code` の表示とコピー、`verification_uri` を開くボタン、待っている間の表示、期限切れのやり直し）。ナビゲーションバーのアカウントのボタン（ログイン / ログアウト）
+- **対象ファイル**: `Sources/FeaturesMVVM/SignIn/`
+- **依存**: Step 32
+- **テスト**: ViewModel の状態遷移。プレビューで目視
+- **コミット**: `feat: #N ログインの画面を追加`
+
+### Step 34: 実際の GitHub でログインする ⚠️
+- **概要**: 作者が登録した OAuth アプリ（Device Flow を有効にしたもの）の client ID で、シミュレータからログイン・ログアウトする
+- **対象ファイル**: 問題があったところ
+- **依存**: Step 33、Step 6（client ID）
+- **テスト**: ログイン → アプリを起動し直してもログインしたまま → ログアウト。作者の GitHub の「Authorized OAuth Apps」にアプリが出る
+- **コミット**: 直したものがあれば `fix: #N …`
+
+### PR 9：スターを GitHub API へ（段階 2）
+
+### Step 35: スター状態の確認
+- **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る
+- **対象ファイル**: `Sources/Data/StarStatusChecker.swift`
+- **依存**: PR 8
+- **テスト**: 204 / 404 / その他のエラー、同時数の上限
+- **コミット**: `feat: #N スター状態の確認を追加`
+
+### Step 36: GitHub のスターの保存先
+- **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする
+- **対象ファイル**: `Sources/Data/GitHubStarService.swift`
+- **依存**: Step 35
+- **テスト**: 送るメソッドとパス、204 で成功、401 で `.unauthorized`
+- **コミット**: `feat: #N GitHub のスターの保存先を追加`
+
+### Step 37: Repository を差し替える
+- **概要**: ふだんの組み立てで、スターの保存先を `GitHubStarService` に、スター状態を `StarStatusChecker` に替える。ログアウトしたらスター状態を消す。UI テスト用は `LocalStarStore` のまま
+- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`
+- **依存**: Step 36
+- **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す
+- **コミット**: `feat: #N スターの保存先を GitHub API に差し替える`
+
+### Step 38: ToggleStarUseCase ⚠️
+- **概要**: ログインを確かめ、未ログインなら `.unauthorized` を返す。詳細の ViewModel を、Repository を直接呼ぶ形からこのユースケースを呼ぶ形に替え、`.unauthorized` でログインのシートを出す
+- **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面
+- **依存**: Step 37、Step 33
+- **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新
+- **コミット**: `feat: #N スターの付け外しをユースケースに移す`
+
+### Step 39: 段階 2 の振り返り
+- **概要**: 段階 1 → 2 で変えたファイルを `git diff --stat` で数え、画面の層で変えたところとその理由を ADR 0004 の「影響」に書く
+- **対象ファイル**: `docs/adr/0004-staged-star-migration.md`
+- **依存**: Step 38
+- **テスト**: 書いた差分の数が `git diff --stat` と合う
+- **コミット**: `docs: #N スターの差し替えで変えたところを ADR 0004 に記録`
+
+### PR 10：仕上げと README
+
+### Step 40: Dynamic Type・VoiceOver・ダークモードの点検
+- **概要**: 最大の文字サイズでのレイアウト、VoiceOver のラベル、ダークモード、iPad の確認。アクセシビリティの監査（`performAccessibilityAudit`）
+- **対象ファイル**: 問題があったところ
+- **依存**: PR 9
+- **テスト**: スクリーンショットで確認
+- **コミット**: `fix: #N …`
+
+### Step 41: スクリーンショット
+- **概要**: iPhone / iPad × ライト / ダークで撮る。写るのは公開リポジトリの情報だけにする
+- **対象ファイル**: `docs/screenshots/`
+- **依存**: Step 40
+- **テスト**: 目で確認
+- **コミット**: `docs: #N スクリーンショットを追加`
+
+### Step 42: README
+- **概要**: 動かし方（OAuth アプリの登録を含む）、設計の概要、学んだこと（とくに段階 1 → 2 の差分とユースケースの置き方）、採用しなかった案、今後（TCA 版、ページネーション）
+- **対象ファイル**: `README.md`
+- **依存**: Step 41
+- **テスト**: リンクと画像が実在するファイルを指す
+- **コミット**: `docs: #N README を書く`
+
+## 並行して進められる作業
+
+- PR 4（DesignSystem）は PR 2・3 と並行できる
+- PR 8 の Step 29〜30 は PR 3 のあとならいつでも始められる
+- Step 6（client ID の置き場所）と、作者による OAuth アプリの登録は、PR 8 までに済めばよい
+
+## リスクのあるステップ
+
+| ステップ | リスク | 外れたときの方針 |
+| --- | --- | --- |
+| 1・2・4 | JSON 形式のプロジェクトファイルを手で作る・編集する | 2 回失敗したら、作者に Xcode の画面で作ってもらう |
+| 5 | Xcode 27.2 が入った標準のランナーがない | 手動実行だけにするか、Xcode の版を CI で選べる範囲に合わせる。決めたことを ADR に残す |
+| 16 | SwiftData とデフォルト MainActor の組み合わせ | 元にしたアプリと同じ形（`@Model` を `Data` に閉じ込める）にする |
+| 23 | 畳まれた `NavigationSplitView` の中の `NavigationStack` | 元にしたアプリで動いた形を写す |
+| 28 | 自前の開閉アニメーションを、アバター（正方形・円形）に合わせる | 縦横比 1:1 で枠を作る。角丸の扱いを変える |
+| 34 | 作者の OAuth アプリの準備ができていない | PR 8 の Step 33 までは Stub で進め、Step 34 だけ後回しにする |
+| 38 | 段階 2 で画面の層（詳細の ViewModel）を変えることになる | 想定した変更として ADR 0004 に記録する（Step 39） |
+
+## 進捗
+
+- [ ] PR 1：プロジェクト設定（Step 1〜6）
+- [ ] PR 2：Domain（Step 7〜11）
+- [ ] PR 3：Data（Step 12〜18）
+- [ ] PR 4：DesignSystem（Step 19〜20）
+- [ ] PR 5：一覧と検索（Step 21〜24）
+- [ ] PR 6：詳細とスター（Step 25〜27）
+- [ ] PR 7：画像ビューア（Step 28）
+- [ ] PR 8：ログイン（Step 29〜34）
+- [ ] PR 9：スターを GitHub API へ（Step 35〜39）
+- [ ] PR 10：仕上げと README（Step 40〜42）
