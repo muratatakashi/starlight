@@ -51,6 +51,7 @@ let package = Package(
         .testTarget(
             name: "DataTests",
             dependencies: ["Data"],
+            resources: [.copy("Fixtures")],
             swiftSettings: mainActorByDefault
         ),
         .testTarget(
