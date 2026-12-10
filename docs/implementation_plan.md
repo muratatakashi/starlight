@@ -381,7 +381,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - [x] PR 1：プロジェクト設定（Step 1〜6）
 - [x] PR 2：Domain（Step 7〜11）
 - [x] PR 3：Data（Step 12〜18）
-- [ ] PR 4：DesignSystem（Step 19〜20）
+- [x] PR 4：DesignSystem（Step 19〜20）
 - [ ] PR 5：一覧と検索（Step 21〜24）
 - [ ] PR 6：詳細とスター（Step 25〜27）
 - [ ] PR 7：画像ビューア（Step 28）
