@@ -90,7 +90,16 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 
 ## コマンド
 
-プロジェクト設定（実装計画の PR 1）で確定させて、ここに書く。
+```bash
+# パッケージの単体テスト（パッケージのディレクトリで実行する。StarlightKit-Package スキームはそこでしか出ない）
+cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+
+# アプリのビルド
+xcodebuild build -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+```
+
+- `project.xcproj` は Xcode 27 の JSON 形式。パッケージの製品をアプリにリンクするには、ターゲットの `package-product-members` に `{ "package": "StarlightKit", "product-name": "<製品名>", "build-phase": { "build-phase": "frameworks" } }` を足す
+- ビルドや Xcode を開いたときに `project.xcproj` が書き換わることがある。意図しない書き換えはコミットしない
 
 ## Git 運用
 

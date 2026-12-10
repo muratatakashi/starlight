@@ -20,12 +20,22 @@
       ],
     },
   ],
+  "packages": [
+    { "kind": "local", "path": "Packages/StarlightKit" },
+  ],
   "targets": [
     {
       "name": "Starlight",
       "id": "000000000000000100000000",
       "product": "Products/Starlight.app",
       "product-type": "application",
+      "package-product-members": [
+        {
+          "package": "StarlightKit",
+          "product-name": "FeaturesMVVM",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
