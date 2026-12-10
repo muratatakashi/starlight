@@ -66,6 +66,26 @@ struct GitHubAPIClientTests {
         #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
     }
 
+    /// アクセストークンを渡したら、Bearer の Authorization ヘッダを付けること
+    @Test func sendsBearerTokenWhenGiven() async throws {
+        let (client, baseURL) = self._client(for: .success(StubHTTPResponse(statusCode: 200)))
+
+        _ = try await client.get(path: "user", accessToken: "ghu_1")
+
+        let request = try #require(StubURLProtocol.receivedRequest(for: baseURL))
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer ghu_1")
+    }
+
+    /// アクセストークンを渡さなければ、Authorization ヘッダを付けないこと（ログインせずに検索するため）
+    @Test func sendsNoAuthorizationWithoutToken() async throws {
+        let (client, baseURL) = self._client(for: .success(StubHTTPResponse(statusCode: 200)))
+
+        _ = try await self._get(client)
+
+        let request = try #require(StubURLProtocol.receivedRequest(for: baseURL))
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
     /// 既定の土台の URL が GitHub の API であること
     @Test func usesGitHubAPIByDefault() {
         #expect(GitHubAPIClient.defaultBaseURL.absoluteString == "https://api.github.com")

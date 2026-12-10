@@ -28,7 +28,12 @@ struct GitHubAPIClient: Sendable {
     /// - Parameters:
     ///   - path: 土台の URL からのパス（例: `search/repositories`）
     ///   - queryItems: クエリ
-    func get(path: String, queryItems: [URLQueryItem] = []) async throws(AppError) -> Data {
+    ///   - accessToken: ログインしているときのアクセストークン。nil ならログインせずに呼ぶ
+    func get(
+        path: String,
+        queryItems: [URLQueryItem] = [],
+        accessToken: String? = nil
+    ) async throws(AppError) -> Data {
         var url = self._baseURL.appending(path: path)
         if !queryItems.isEmpty {
             url.append(queryItems: queryItems)
@@ -41,6 +46,9 @@ struct GitHubAPIClient: Sendable {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "X-GitHub-Api-Version")
+        if let accessToken {
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        }
 
         let data: Data
         let response: URLResponse

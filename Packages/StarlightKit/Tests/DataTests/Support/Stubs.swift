@@ -77,3 +77,54 @@ func makeTemporaryCache() -> SearchResponseCache {
             .appending(path: "LiveGitRepoRepositoryTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     )
 }
+
+/// メモリ上に保存する TokenStore。保存・読み込み・削除の失敗も再現できる
+final class StubTokenStore: TokenStore {
+    var credential: AuthCredential?
+    var failsOnLoad = false
+    var failsOnSave = false
+    var failsOnDelete = false
+
+    init(_ credential: AuthCredential? = nil) {
+        self.credential = credential
+    }
+
+    func load() throws(AppError) -> AuthCredential? {
+        if self.failsOnLoad {
+            throw .persistence
+        }
+        return self.credential
+    }
+
+    func save(_ credential: AuthCredential) throws(AppError) {
+        if self.failsOnSave {
+            throw .persistence
+        }
+        self.credential = credential
+    }
+
+    func delete() throws(AppError) {
+        if self.failsOnDelete {
+            throw .persistence
+        }
+        self.credential = nil
+    }
+}
+
+/// ユーザーの取得結果を順番に返す Stub。受け取ったアクセストークンを残す
+final class StubUserRemoteDataSource: UserRemoteDataSource {
+    private var _results: [Result<GitHubUser, AppError>]
+    private(set) var receivedAccessTokens: [String] = []
+
+    init(_ results: [Result<GitHubUser, AppError>]) {
+        self._results = results
+    }
+
+    func fetchUser(accessToken: String) async throws(AppError) -> GitHubUser {
+        self.receivedAccessTokens.append(accessToken)
+        guard !self._results.isEmpty else {
+            throw .network
+        }
+        return try self._results.removeFirst().get()
+    }
+}

@@ -271,15 +271,15 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **コミット**: `feat: #N Device Flow のクライアントを追加`
 
 ### Step 31: AuthRepository
-- **概要**: `AuthRepository` プロトコル（`Domain`、ログイン状態）と実装（`Data`）。起動時に Keychain のトークンで `GET /user` を呼び、401 ならトークンを消す
-- **対象ファイル**: `Sources/Domain/AuthRepository.swift`、`Sources/Data/LiveAuthRepository.swift`
+- **概要**: `AuthRepository` プロトコル（`Domain`、ログイン状態）と実装（`Data`）。起動時に Keychain のトークンで `GET /user` を呼び、401 ならトークンを消す。401 以外の失敗（オフラインなど）ではトークンを残し、ユーザーなしのログイン状態（`.signedIn(nil)`）にする。`GitHubAPIClient` にアクセストークンを渡せるようにする
+- **対象ファイル**: `Sources/Domain/GitHubUser.swift`、`Sources/Domain/AuthRepository.swift`、`Sources/Data/Auth/UserRemoteDataSource.swift`、`Sources/Data/Auth/LiveAuthRepository.swift`、`Sources/Data/Remote/GitHubAPIClient.swift`
 - **依存**: Step 29、Step 30
 - **テスト**: 起動時のログイン状態の復元、401 でログアウト状態になる
 - **コミット**: `feat: #N AuthRepository を追加`
 
 ### Step 32: トークンの更新
 - **概要**: `AuthRepository` に、API を呼ぶ前のアクセストークンの取得（期限の 5 分前なら先に更新する）と、401 のときの 1 回だけの更新を足す。更新は同時に 1 つだけ走らせ、走っている更新があればその結果を待つ。新しい 1 組を保存してから使う。更新が拒否されたら、ログアウト状態にする（ADR 0011）
-- **対象ファイル**: `Sources/Data/LiveAuthRepository.swift`
+- **対象ファイル**: `Sources/Data/Auth/LiveAuthRepository.swift`
 - **依存**: Step 31
 - **テスト**: 時計を差し替えて、期限前は更新しない・5 分前なら更新する。同時に 2 回求めても更新は 1 回。401 で 1 回だけ更新する。拒否でログアウト状態になる。保存に失敗したときの扱い
 - **コミット**: `feat: #N トークンの更新を追加`
