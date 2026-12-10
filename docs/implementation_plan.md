@@ -285,8 +285,8 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **コミット**: `feat: #N トークンの更新を追加`
 
 ### Step 33: SignInUseCase と SignOutUseCase
-- **概要**: ポーリング（`interval` を守る、`slow_down` で延ばす、期限切れ・拒否で終わる、取り消せる）、トークンの保存、ユーザーの取得。ログアウトはトークンとスター状態を消す
-- **対象ファイル**: `Sources/Domain/UseCases/SignInUseCase.swift`、`SignOutUseCase.swift`
+- **概要**: ポーリング（`interval` を守る、`slow_down` で延ばす、期限切れ・拒否で終わる、取り消せる）、トークンの保存、ユーザーの取得。画面はまず `requestCode()` でコードを受け取って見せ、次に `waitForAuthorization(_:)` で許可を待つ。ログアウトは今はトークンを消すだけで、スター状態を消すのは PR 9 で足す
+- **対象ファイル**: `Sources/Domain/UseCases/SignInUseCase.swift`、`SignOutUseCase.swift`、`Tests/DomainTests/SignInUseCaseTests.swift`、`SignOutUseCaseTests.swift`、`Tests/DomainTests/Support/AuthStubs.swift`
 - **依存**: Step 31
 - **テスト**: 時計を差し替えて待たずに、ポーリングの間隔・延長・終了・取り消し
 - **コミット**: `feat: #N ログインとログアウトのユースケースを追加`
