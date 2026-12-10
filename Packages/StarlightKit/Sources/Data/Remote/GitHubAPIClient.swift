@@ -47,7 +47,7 @@ struct GitHubAPIClient: Sendable {
         do {
             (data, response) = try await self._session.data(for: request)
         } catch let error as URLError {
-            throw Self._appError(from: error)
+            throw Self.appError(from: error)
         } catch {
             throw .network
         }
@@ -98,8 +98,9 @@ struct GitHubAPIClient: Sendable {
         return Date(timeIntervalSince1970: reset)
     }
 
-    /// 通信できない状態だけを `.offline` にし、それ以外（タイムアウトを含む）は `.network` にする
-    private static func _appError(from error: URLError) -> AppError {
+    /// 通信できない状態だけを `.offline` にし、それ以外（タイムアウトを含む）は `.network` にする。
+    /// Device Flow のクライアントも同じ変換を使う
+    static func appError(from error: URLError) -> AppError {
         switch error.code {
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
             .offline

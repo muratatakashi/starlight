@@ -265,7 +265,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 ### Step 30: Device Flow のクライアント
 - **概要**: `DeviceFlowClient`。`POST /login/device/code`、`POST /login/oauth/access_token`。エラーコード（`authorization_pending`・`slow_down`・`expired_token`・`access_denied`）を型にする。応答の `expires_in`・`refresh_token`・`refresh_token_expires_in` を読む。リフレッシュトークンでの更新（`grant_type=refresh_token`）も持つ
-- **対象ファイル**: `Sources/Data/DeviceFlowClient.swift`
+- **対象ファイル**: `Sources/Domain/DeviceFlow.swift`（`DeviceAuthorization`・`DeviceTokenPollResult`・`DeviceFlowService`。Step 33 のユースケースが Domain から使うため）、`Sources/Data/Auth/DeviceFlowClient.swift`
 - **依存**: Step 13
 - **テスト**: `URLProtocol` の Stub で、各応答の変換（期限は受け取った時刻からの時刻にする）。更新で送るパラメータ。どのリクエストにも `client_secret` がないこと
 - **コミット**: `feat: #N Device Flow のクライアントを追加`
