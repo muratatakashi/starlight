@@ -1,0 +1,8 @@
+// アプリ全体のビルド設定。プロジェクトの Debug・Release の両方がこのファイルを元にする
+
+// GitHub の OAuth アプリの client ID。公開してよい値（Device Flow では client secret を使わない。ADR 0005）
+// OAuth アプリを登録したら値を入れる
+GITHUB_CLIENT_ID =
+
+// 手元だけの設定（実機で動かすときの DEVELOPMENT_TEAM など）。git には入れない。ファイルがなくてもビルドできる
+#include? "Local.xcconfig"

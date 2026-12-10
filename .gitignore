@@ -62,3 +62,6 @@ fastlane/screenshots/**/*.png
 fastlane/test_output
 
 .DS_Store
+
+# 手元だけのビルド設定（チーム ID など）
+Config/Local.xcconfig
