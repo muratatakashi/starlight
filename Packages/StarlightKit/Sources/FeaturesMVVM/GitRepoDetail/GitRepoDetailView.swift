@@ -5,13 +5,11 @@ import SwiftUI
 /// 詳細の画面
 ///
 /// 上から、オーナー（アバターと名前）、リポジトリ名とスター数、言語とフォーク数、トピック、説明、似ているリポジトリ。
-/// 右下にスターのボタンを浮かべる
+/// 右下にスターのボタンを浮かべる。アバターをタップすると全画面表示になる（`OwnerAvatarButton`）
 struct GitRepoDetailView: View {
     @State private var _viewModel: GitRepoDetailViewModel
     /// 本文のリポジトリ名がスクロールで隠れたか。隠れたら、ナビゲーションバーにリポジトリ名を出す
     @State private var _isTitleScrolledAway = false
-    /// オーナーのアバターの直径。Dynamic Type に合わせて大きくする
-    @ScaledMetric(relativeTo: .headline) private var _avatarDiameter: CGFloat = 28
     @Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 
     init(viewModel: GitRepoDetailViewModel) {
@@ -98,20 +96,15 @@ struct GitRepoDetailView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                RemoteImage(
-                    url: gitRepo.owner.avatarURL,
-                    targetSize: CGSize(width: self._avatarDiameter, height: self._avatarDiameter)
-                )
-                .frame(width: self._avatarDiameter, height: self._avatarDiameter)
-                .clipShape(.circle)
-                .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                OwnerAvatarButton(url: gitRepo.owner.avatarURL, login: gitRepo.owner.login)
                 Text(gitRepo.owner.login)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .accessibilityLabel(
+                        Text("detail.owner.accessibilityLabel \(gitRepo.owner.login)", bundle: .module)
+                    )
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("detail.owner.accessibilityLabel \(gitRepo.owner.login)", bundle: .module))
             titleLayout {
                 Text(Self._name(of: gitRepo))
                     .font(.title.weight(.bold))
