@@ -38,6 +38,16 @@
           "product-name": "FeaturesMVVM",
           "build-phase": { "build-phase": "frameworks" },
         },
+        {
+          "package": "StarlightKit",
+          "product-name": "Data",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+        {
+          "package": "StarlightKit",
+          "product-name": "Domain",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-phases": [
         "compile-sources",

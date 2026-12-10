@@ -7,6 +7,8 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testLaunchShowsRootView() {
         let app = XCUIApplication()
+        // 実際の API には出ず、アプリに入れた JSON を使う
+        app.launchArguments = ["-UITest"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["リポジトリ"].waitForExistence(timeout: 10))
