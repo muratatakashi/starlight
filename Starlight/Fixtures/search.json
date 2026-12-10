@@ -1,0 +1,126 @@
+{
+  "total_count": 6,
+  "incomplete_results": false,
+  "items": [
+    {
+      "id": 1001,
+      "name": "alpha-kit",
+      "full_name": "example-1/alpha-kit",
+      "owner": {
+        "login": "example-1",
+        "id": 2001,
+        "avatar_url": "https://example.com/avatars/1.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-1/alpha-kit",
+      "description": "SwiftUI で使える小さな通信ライブラリ（テスト用の架空のリポジトリ）",
+      "language": "Swift",
+      "topics": [
+        "ios",
+        "swiftui",
+        "networking"
+      ],
+      "stargazers_count": 5400,
+      "forks_count": 540,
+      "watchers_count": 5400
+    },
+    {
+      "id": 1002,
+      "name": "beta-ui",
+      "full_name": "example-2/beta-ui",
+      "owner": {
+        "login": "example-2",
+        "id": 2002,
+        "avatar_url": "https://example.com/avatars/2.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-2/beta-ui",
+      "description": "SwiftUI の部品集（テスト用の架空のリポジトリ）",
+      "language": "Swift",
+      "topics": [
+        "ios",
+        "swiftui"
+      ],
+      "stargazers_count": 4300,
+      "forks_count": 430,
+      "watchers_count": 4300
+    },
+    {
+      "id": 1003,
+      "name": "gamma-net",
+      "full_name": "example-3/gamma-net",
+      "owner": {
+        "login": "example-3",
+        "id": 2003,
+        "avatar_url": "https://example.com/avatars/3.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-3/gamma-net",
+      "description": "サーバー向けの通信ライブラリ（テスト用の架空のリポジトリ）",
+      "language": "Swift",
+      "topics": [
+        "networking",
+        "server"
+      ],
+      "stargazers_count": 3200,
+      "forks_count": 320,
+      "watchers_count": 3200
+    },
+    {
+      "id": 1004,
+      "name": "delta-cli",
+      "full_name": "example-4/delta-cli",
+      "owner": {
+        "login": "example-4",
+        "id": 2004,
+        "avatar_url": "https://example.com/avatars/4.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-4/delta-cli",
+      "description": null,
+      "language": "Swift",
+      "stargazers_count": 2100,
+      "forks_count": 210,
+      "watchers_count": 2100
+    },
+    {
+      "id": 1005,
+      "name": "epsilon-docs",
+      "full_name": "example-5/epsilon-docs",
+      "owner": {
+        "login": "example-5",
+        "id": 2005,
+        "avatar_url": "https://example.com/avatars/5.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-5/epsilon-docs",
+      "description": "ドキュメントだけのリポジトリ（テスト用の架空のリポジトリ）",
+      "language": null,
+      "topics": [],
+      "stargazers_count": 1500,
+      "forks_count": 150,
+      "watchers_count": 1500
+    },
+    {
+      "id": 1006,
+      "name": "zeta-bridge",
+      "full_name": "example-6/zeta-bridge",
+      "owner": {
+        "login": "example-6",
+        "id": 2006,
+        "avatar_url": "https://example.com/avatars/6.png",
+        "type": "User"
+      },
+      "html_url": "https://example.com/example-6/zeta-bridge",
+      "description": "Objective-C との橋渡し（テスト用の架空のリポジトリ）",
+      "language": "Objective-C",
+      "topics": [
+        "ios",
+        "bridge"
+      ],
+      "stargazers_count": 1200,
+      "forks_count": 120,
+      "watchers_count": 1200
+    }
+  ]
+}

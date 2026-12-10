@@ -1,17 +1,58 @@
+import Domain
 import SwiftUI
 
-/// アプリのルート画面。一覧と詳細の実装までは仮の表示にしておく
+/// アプリのルート画面。サイドバーに一覧、詳細カラムに選んだリポジトリの詳細を出す
+///
+/// - iPhone（compact）では畳まれて、一覧 → 詳細 → 似ているリポジトリの詳細と画面を積む
+/// - iPad では一覧と詳細が並ぶ。詳細カラムは `NavigationStack` で、似ているリポジトリをその中に積む
 public struct RootView: View {
-    public init() {}
+    private let _repository: any GitRepoRepository
+    @Bindable private var _navigation: AppNavigation
+    @State private var _listViewModel: GitRepoListViewModel
+
+    public init(repository: any GitRepoRepository, navigation: AppNavigation) {
+        self._repository = repository
+        self.__navigation = Bindable(navigation)
+        self.__listViewModel = State(initialValue: GitRepoListViewModel(repository: repository))
+    }
 
     public var body: some View {
-        NavigationStack {
-            Text("準備中")
-                .navigationTitle("リポジトリ")
+        NavigationSplitView {
+            GitRepoListView(viewModel: self._listViewModel, selection: self.$_navigation.selectedID)
+        } detail: {
+            NavigationStack(path: self.$_navigation.detailPath) {
+                self._detailRoot
+                    .navigationDestination(for: GitRepoID.self) { id in
+                        self._detail(id: id)
+                    }
+            }
+        }
+    }
+
+    /// 詳細画面。PR 6 で本物の詳細画面に置き換えるまでの仮の表示
+    private func _detail(id: GitRepoID) -> some View {
+        Text(verbatim: self._repository.gitRepo(id: id)?.fullName ?? "")
+    }
+
+    @ViewBuilder private var _detailRoot: some View {
+        if let id = self._navigation.selectedID {
+            self._detail(id: id)
+                // 選んだリポジトリが変わったら、詳細を作り直す
+                .id(id)
+        } else {
+            ContentUnavailableView {
+                Label {
+                    Text("detail.noSelection", bundle: .module)
+                } icon: {
+                    Image(systemName: "book.closed")
+                }
+            }
         }
     }
 }
 
-#Preview {
-    RootView()
-}
+#if DEBUG
+    #Preview {
+        RootView(repository: PreviewGitRepoRepository(), navigation: AppNavigation())
+    }
+#endif

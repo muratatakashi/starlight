@@ -56,6 +56,17 @@
         }
       }
     },
+    "detail.noSelection": {
+      "comment": "iPad でリポジトリを選んでいないときの詳細カラムの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リポジトリを選んでください"
+          }
+        }
+      }
+    },
     "error.decoding": {
       "comment": "応答を読めないときの文言",
       "localizations": {
