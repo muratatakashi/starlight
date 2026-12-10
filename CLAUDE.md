@@ -104,6 +104,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 - `project.xcproj` は Xcode 27 の JSON 形式。パッケージの製品をアプリにリンクするには、ターゲットの `package-product-members` に `{ "package": "StarlightKit", "product-name": "<製品名>", "build-phase": { "build-phase": "frameworks" } }` を足す
 - ターゲット間の依存は `{ "kind": "localTarget", "target": "<ターゲット名>" }`。スキームは自動生成だとテストが入らないので、共有スキーム `xcshareddata/xcschemes/Starlight.xcscheme` で UI テストを指定している（`BlueprintIdentifier` はターゲットの `id`）
+- 構成を xcconfig の上に載せるには、`configurations` の要素を `{ "name": "Debug", "file": { "anchor": "Config", "relative-path": "Starlight.xcconfig" } }` にする（`anchor` は `files` にある `Config` フォルダ）。client ID は `Config/Starlight.xcconfig` の `GITHUB_CLIENT_ID` → `Starlight-Info.plist` の `GitHubClientID` で読む。チーム ID などは git に入れない `Config/Local.xcconfig` に書く
 - ビルドや Xcode を開いたときに `project.xcproj` が書き換わることがある。意図しない書き換えはコミットしない
 
 ## Git 運用
