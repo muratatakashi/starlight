@@ -3,7 +3,7 @@
 GitHub のリポジトリを検索して、詳細を見たりスターを付けたり外したりできる iOS アプリ。SwiftUI でのレイヤードアーキテクチャを振り返るための学習記録として作る。
 
 - 判断の理由は `docs/adr/` に書く（§10 の一覧）
-- 状態: 下書き（実装前）
+- 状態: 下書き（実装前）。ADR は書き終えた
 
 ## 1. 概要
 
@@ -112,7 +112,7 @@ sequenceDiagram
 
 ### 4.3 スター数
 
-`stargazers_count` は自分のスターを含む数とみなす。土台 = `stargazers_count` −（取得時に自分がスターを付けていたら 1）、表示 = 土台 +（今スターを付けていたら 1）。今のアプリの「いいね数」と同じ考え方（その ADR を引き継ぐ）。
+`stargazers_count` は自分のスターを含む数とみなす。土台 = `stargazers_count` −（取得時に自分がスターを付けていたら 1）、表示 = 土台 +（今スターを付けていたら 1）。詳しくは [ADR 0006](adr/0006-star-state-per-repo.md)。
 
 ### 4.4 ログイン（Device Flow）
 
@@ -153,7 +153,7 @@ sequenceDiagram
 
 - 一覧のスターは表示だけ（付け外しは詳細だけ。スクロール中の誤タップを防ぐ）
 - 詳細のフローティングボタンは右下の円形。`star` / `star.fill`、スター中は黄色系のアクセント。`symbolEffect` とハプティクス。VoiceOver ではトグルとして読む
-- 詳細のアバターをタップすると全画面表示（今のアプリの画像ビューアを引き継ぐ）
+- 詳細のアバターをタップすると全画面表示（元にしたアプリの画像ビューアを引き継ぐ。[ADR 0010](adr/0010-inherited-decisions.md)）
 - 似ているリポジトリをタップするとその詳細へ（iPad では詳細カラムの中で積む）
 - ログインしていないときにスターを押したら、ログインのシートを出す。ローカルには保存しない
 - ナビゲーションバーにアカウントのボタン（ログイン / ログアウト）
@@ -181,20 +181,20 @@ sequenceDiagram
 - UI テスト：「詳細でスター → 一覧に戻ると数と色が変わっている」（`-UITest` でローカルの保存先を使う）
 - CI：公開リポジトリなので、GitHub の標準のランナーは無料（GitHub のドキュメントで確認済み。大きいランナーは有料）。すべての PR で動かす
 
-## 10. ADR（これから書く）
+## 10. ADR
 
 | 番号 | 内容 |
 | --- | --- |
-| 0001 | モジュール分割と、画面の層を取り替えられる形（MVVM と、あとで TCA） |
-| 0002 | `GitRepoRepository` を Single Source of Truth にする |
-| 0003 | ユースケース層は必要なところだけに置く |
-| 0004 | スターをローカルから GitHub API へ段階的に移す |
-| 0005 | ログインは Device Flow、トークンは Keychain |
-| 0006 | スター状態はリポジトリごとに確かめる |
-| 0007 | 似ているリポジトリの選定アルゴリズム |
-| 0008 | 一覧の初期表示・キャッシュ・レート制限 |
-| 0009 | 名前（`GitRepo`） |
-| 0010 | Swift 6 / Observation / Kingfisher など、元にしたアプリから引き継いだ判断 |
+| [0001](adr/0001-module-structure.md) | モジュール分割と、画面の層を取り替えられる形（MVVM と、あとで TCA） |
+| [0002](adr/0002-single-source-of-truth.md) | `GitRepoRepository` を Single Source of Truth にする |
+| [0003](adr/0003-use-cases-where-needed.md) | ユースケース層は必要なところだけに置く |
+| [0004](adr/0004-staged-star-migration.md) | スターをローカルから GitHub API へ段階的に移す |
+| [0005](adr/0005-device-flow-and-keychain.md) | ログインは Device Flow、トークンは Keychain |
+| [0006](adr/0006-star-state-per-repo.md) | スター状態はリポジトリごとに確かめる |
+| [0007](adr/0007-recommendation-algorithm.md) | 似ているリポジトリの選定アルゴリズム |
+| [0008](adr/0008-initial-list-cache-and-rate-limit.md) | 一覧の初期表示・キャッシュ・レート制限 |
+| [0009](adr/0009-naming-gitrepo.md) | 名前（`GitRepo`） |
+| [0010](adr/0010-inherited-decisions.md) | Swift 6 / Observation / Kingfisher など、元にしたアプリから引き継いだ判断 |
 
 ## 11. 未決のこと
 
