@@ -45,6 +45,17 @@
         }
       }
     },
+    "common.ok": {
+      "comment": "アラートを閉じるボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "common.retry": {
       "comment": "リトライボタン",
       "localizations": {
@@ -56,6 +67,39 @@
         }
       }
     },
+    "detail.forks.accessibilityLabel %lld": {
+      "comment": "フォーク数の読み上げ。%lld はフォーク数",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォーク %lld 件"
+          }
+        }
+      }
+    },
+    "detail.language.accessibilityLabel %@": {
+      "comment": "言語の読み上げ。%@ は言語の名前",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語 %@"
+          }
+        }
+      }
+    },
+    "detail.noDescription": {
+      "comment": "リポジトリに説明が無いときの表示",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "説明はありません"
+          }
+        }
+      }
+    },
     "detail.noSelection": {
       "comment": "iPad でリポジトリを選んでいないときの詳細カラムの見出し",
       "localizations": {
@@ -63,6 +107,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "リポジトリを選んでください"
+          }
+        }
+      }
+    },
+    "detail.notFound.title": {
+      "comment": "詳細を開いたリポジトリが、一覧の更新や検索で見つからなくなったときの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリポジトリは見つかりませんでした"
+          }
+        }
+      }
+    },
+    "detail.owner.accessibilityLabel %@": {
+      "comment": "オーナーの読み上げ。%@ はオーナーの名前",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーナー %@"
+          }
+        }
+      }
+    },
+    "detail.similar": {
+      "comment": "詳細の、似ているリポジトリの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "似ているリポジトリ"
+          }
+        }
+      }
+    },
+    "detail.starFailed.title": {
+      "comment": "スターの付け外しに失敗したときのアラートの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スターを保存できませんでした"
+          }
+        }
+      }
+    },
+    "detail.topics.accessibilityLabel %@": {
+      "comment": "トピックの読み上げ。%@ は読点でつないだトピック",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トピック %@"
           }
         }
       }
