@@ -258,9 +258,9 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 ### Step 29: トークンの保存先
 - **概要**: `TokenStore` プロトコル（`Domain`）と、Keychain の実装（`Data`）。アクセストークン・その期限・リフレッシュトークン・その期限を 1 組（`AuthCredential`）にして、Keychain の 1 項目に保存する（ADR 0011）
-- **対象ファイル**: `Sources/Domain/TokenStore.swift`、`Sources/Data/KeychainTokenStore.swift`
+- **対象ファイル**: `Sources/Domain/AuthCredential.swift`、`Sources/Domain/TokenStore.swift`、`Sources/Data/Auth/KeychainClient.swift`、`Sources/Data/Auth/KeychainTokenStore.swift`
 - **依存**: PR 1
-- **テスト**: 保存・読み込み・削除（Keychain はシミュレータで動くので実物で確かめる。共有しない専用の service 名を使う）
+- **テスト**: 保存・読み込み・上書き・削除・Keychain のエラーと壊れたデータの扱い。パッケージのテストは Keychain の権限がないプロセスで動く（`errSecMissingEntitlement`）ため、`SecItem` の呼び出しを `KeychainClient` の後ろに置き、メモリ上の偽物で確かめる。本物の Keychain は Step 35 で確かめる
 - **コミット**: `feat: #N トークンの保存先を Keychain に追加`
 
 ### Step 30: Device Flow のクライアント
@@ -302,7 +302,7 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **概要**: 作者が登録した OAuth アプリ（Device Flow を有効にしたもの）の client ID で、シミュレータからログイン・ログアウトする
 - **対象ファイル**: 問題があったところ
 - **依存**: Step 34、Step 6（client ID）
-- **テスト**: ログイン → アプリを起動し直してもログインしたまま → ログアウト。作者の GitHub の「Authorized OAuth Apps」にアプリが出る。保存した期限を過去にずらして起動し、client secret なしで更新できること（ADR 0011 の「確かめること」）
+- **テスト**: ログイン → アプリを起動し直してもログインしたまま → ログアウト。作者の GitHub の「Authorized OAuth Apps」にアプリが出る。保存した期限を過去にずらして起動し、client secret なしで更新できること（ADR 0011 の「確かめること」）。起動し直してもログインしたままであることで、本物の Keychain への保存を確かめる（Step 29）
 - **コミット**: 直したものがあれば `fix: #N …`
 
 ### PR 9：スターを GitHub API へ（段階 2）
