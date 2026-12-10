@@ -1,0 +1,61 @@
+{
+  "sourceLanguage": "ja",
+  "strings": {
+    "star.badge.accessibilityLabel %@": {
+      "comment": "スター数の読み上げ。%@ は桁区切りした件数",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スター %@ 件"
+          }
+        }
+      }
+    },
+    "star.badge.starred": {
+      "comment": "スター済みのときの読み上げ",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スター済み"
+          }
+        }
+      }
+    },
+    "star.button.label": {
+      "comment": "スターボタンの読み上げのラベル",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スター"
+          }
+        }
+      }
+    },
+    "star.button.value.off": {
+      "comment": "スターボタンがオフのときの読み上げの値",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ"
+          }
+        }
+      }
+    },
+    "star.button.value.on": {
+      "comment": "スターボタンがオンのときの読み上げの値",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
