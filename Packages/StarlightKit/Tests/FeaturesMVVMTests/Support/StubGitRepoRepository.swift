@@ -15,6 +15,8 @@ final class StubGitRepoRepository: GitRepoRepository {
     @ObservationIgnored var onSearch: (() -> Void)?
     /// この回数分の `search(_:)` は、取り消されるまで返さない。取り消されたら、URLSession の取り消しと同じく `.network` を投げる
     @ObservationIgnored var blockingSearchCount = 0
+    /// nil でなければ、`setStarred(_:id:)` はこのエラーを投げ、スター状態を変えない
+    @ObservationIgnored var setStarredError: AppError?
     /// `search(_:)` に渡された条件（呼ばれた順）
     @ObservationIgnored private(set) var receivedQueries: [SearchQuery] = []
 
@@ -51,6 +53,9 @@ final class StubGitRepoRepository: GitRepoRepository {
 
     /// 本物と同じく、スター状態と数を変える
     func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError) {
+        if let error = self.setStarredError {
+            throw error
+        }
         guard let index = self.gitRepos.firstIndex(where: { $0.id == id }) else {
             throw .notFound
         }
