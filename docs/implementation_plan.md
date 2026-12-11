@@ -315,8 +315,8 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **コミット**: `feat: #N スター状態の確認を追加`
 
 ### Step 37: GitHub のスターの保存先
-- **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする
-- **対象ファイル**: `Sources/Data/GitHubStarService.swift`
+- **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする。`GitHubAPIClient` に、本文のない PUT・DELETE を送る `send(_:path:accessToken:)` を足す。付け外しは非同期でトークンと `owner/repo` が要るので、`StarStore` とは別の `StarService` プロトコルにし、Repository への組み込みは Step 38 で行う
+- **対象ファイル**: `Sources/Data/Star/GitHubStarService.swift`、`Sources/Data/Remote/GitHubAPIClient.swift`、`Tests/DataTests/GitHubStarServiceTests.swift`、`GitHubAPIClientTests.swift`
 - **依存**: Step 36
 - **テスト**: 送るメソッドとパス、204 で成功、401 で `.unauthorized`
 - **コミット**: `feat: #N GitHub のスターの保存先を追加`

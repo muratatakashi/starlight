@@ -86,6 +86,31 @@ struct GitHubAPIClientTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
     }
 
+    /// 本文のない PUT・DELETE を、GitHub の共通のヘッダとアクセストークン付きで送り、`Content-Length: 0` を付けること
+    @Test(arguments: [GitHubAPIClient.Method.put, .delete])
+    func sendsMethodWithoutBody(method: GitHubAPIClient.Method) async throws {
+        let (client, baseURL) = self._client(for: .success(StubHTTPResponse(statusCode: 204)))
+
+        try await client.send(method, path: "user/starred/octocat/hello", accessToken: "ghu_1")
+
+        let request = try #require(StubURLProtocol.receivedRequest(for: baseURL))
+        #expect(request.httpMethod == method.rawValue)
+        #expect(request.url?.path() == "/user/starred/octocat/hello")
+        #expect(request.value(forHTTPHeaderField: "Content-Length") == "0")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer ghu_1")
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/vnd.github+json")
+        #expect(request.value(forHTTPHeaderField: "X-GitHub-Api-Version") == GitHubAPIClient.apiVersion)
+    }
+
+    /// PUT・DELETE でも、GET と同じくステータスコードをエラーに変換すること
+    @Test func sendConvertsStatusToError() async {
+        let (client, _) = self._client(for: .success(StubHTTPResponse(statusCode: 401)))
+
+        await #expect(throws: AppError.unauthorized) {
+            try await client.send(.put, path: "user/starred/octocat/hello", accessToken: "ghu_1")
+        }
+    }
+
     /// 既定の土台の URL が GitHub の API であること
     @Test func usesGitHubAPIByDefault() {
         #expect(GitHubAPIClient.defaultBaseURL.absoluteString == "https://api.github.com")
