@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "ja",
   "strings": {
+    "account.menu": {
+      "comment": "ナビゲーションバーの、ログインしているときのアカウントのメニューの読み上げ",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウント"
+          }
+        }
+      }
+    },
+    "account.signIn": {
+      "comment": "ナビゲーションバーの、ログインしていないときのアカウントのボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン"
+          }
+        }
+      }
+    },
+    "account.signOut": {
+      "comment": "アカウントのメニューの、ログアウトのボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログアウト"
+          }
+        }
+      }
+    },
+    "account.signOutFailed.message": {
+      "comment": "ログアウトで端末の認証情報を消せなかったときのアラートの本文",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次に起動したときに、ログインした状態に戻ることがあります。その場合はもう一度ログアウトしてください。"
+          }
+        }
+      }
+    },
+    "account.signOutFailed.title": {
+      "comment": "ログアウトで端末の認証情報を消せなかったときのアラートの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログアウトしましたが、ログイン情報を端末から消せませんでした"
+          }
+        }
+      }
+    },
+    "account.signedInAs %@": {
+      "comment": "アカウントのメニューの見出し。%@ は GitHub のユーザー名",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ でログイン中"
+          }
+        }
+      }
+    },
     "banner.retrying": {
       "comment": "バナーで再読み込みしている間の、ボタンの読み上げ",
       "localizations": {
@@ -327,6 +393,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "リポジトリ"
+          }
+        }
+      }
+    },
+    "signIn.cancel": {
+      "comment": "ログインのシートを閉じるボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        }
+      }
+    },
+    "signIn.copied": {
+      "comment": "ログインのコードをコピーしたあとのボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました"
+          }
+        }
+      }
+    },
+    "signIn.copy": {
+      "comment": "ログインのコードをコピーするボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードをコピー"
+          }
+        }
+      }
+    },
+    "signIn.denied.message": {
+      "comment": "GitHub でアクセスが拒否されたときの説明",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub のページでアクセスが許可されませんでした。"
+          }
+        }
+      }
+    },
+    "signIn.denied.title": {
+      "comment": "GitHub でアクセスが拒否されたときの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインがキャンセルされました"
+          }
+        }
+      }
+    },
+    "signIn.expired.message": {
+      "comment": "ログインのコードの期限が切れたときの説明",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいコードでもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "signIn.expired.title": {
+      "comment": "ログインのコードの期限が切れたときの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードの期限が切れました"
+          }
+        }
+      }
+    },
+    "signIn.failed.title": {
+      "comment": "ログインでエラーが起きたときの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインできませんでした"
+          }
+        }
+      }
+    },
+    "signIn.instruction": {
+      "comment": "ログインのシートの説明",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下のコードをコピーして GitHub のページを開き、コードを入力してアクセスを許可してください。"
+          }
+        }
+      }
+    },
+    "signIn.openGitHub": {
+      "comment": "コードを入力するページを開くボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub を開く"
+          }
+        }
+      }
+    },
+    "signIn.requestingCode": {
+      "comment": "ログインのコードを取っている間の表示",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードを準備しています"
+          }
+        }
+      }
+    },
+    "signIn.retry": {
+      "comment": "ログインを新しいコードでやり直すボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度試す"
+          }
+        }
+      }
+    },
+    "signIn.title": {
+      "comment": "ログインのシートの見出し",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub にログイン"
+          }
+        }
+      }
+    },
+    "signIn.waiting": {
+      "comment": "ブラウザでの許可を待っている間の表示",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可を待っています…"
           }
         }
       }

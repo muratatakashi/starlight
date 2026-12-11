@@ -7,18 +7,35 @@ import SwiftUI
 /// - iPad では一覧と詳細が並ぶ。詳細カラムは `NavigationStack` で、似ているリポジトリをその中に積む
 public struct RootView: View {
     private let _repository: any GitRepoRepository
+    private let _signIn: any SignInUseCase
     @Bindable private var _navigation: AppNavigation
     @State private var _listViewModel: GitRepoListViewModel
+    @State private var _accountViewModel: AccountViewModel
 
-    public init(repository: any GitRepoRepository, navigation: AppNavigation) {
+    public init(
+        repository: any GitRepoRepository,
+        navigation: AppNavigation,
+        authRepository: any AuthRepository,
+        signIn: any SignInUseCase,
+        signOut: any SignOutUseCase
+    ) {
         self._repository = repository
+        self._signIn = signIn
         self.__navigation = Bindable(navigation)
         self.__listViewModel = State(initialValue: GitRepoListViewModel(repository: repository))
+        self.__accountViewModel = State(
+            initialValue: AccountViewModel(authRepository: authRepository, signOut: signOut)
+        )
     }
 
     public var body: some View {
         NavigationSplitView {
             GitRepoListView(viewModel: self._listViewModel, selection: self.$_navigation.selectedID)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AccountButton(viewModel: self._accountViewModel)
+                    }
+                }
         } detail: {
             NavigationStack(path: self.$_navigation.detailPath) {
                 self._detailRoot
@@ -26,6 +43,23 @@ public struct RootView: View {
                         self._detail(id: id)
                     }
             }
+        }
+        .task {
+            await self._accountViewModel.restore()
+        }
+        .sheet(isPresented: self.$_accountViewModel.isPresentingSignIn) {
+            SignInSheet(signIn: self._signIn)
+        }
+        .alert(
+            Text("account.signOutFailed.title", bundle: .module),
+            isPresented: self.$_accountViewModel.isShowingSignOutError
+        ) {
+            Button {
+            } label: {
+                Text("common.ok", bundle: .module)
+            }
+        } message: {
+            Text("account.signOutFailed.message", bundle: .module)
         }
     }
 
@@ -53,6 +87,13 @@ public struct RootView: View {
 
 #if DEBUG
     #Preview {
-        RootView(repository: PreviewGitRepoRepository(), navigation: AppNavigation())
+        let authRepository = PreviewAuthRepository()
+        RootView(
+            repository: PreviewGitRepoRepository(),
+            navigation: AppNavigation(),
+            authRepository: authRepository,
+            signIn: PreviewSignInUseCase(outcome: .signedIn),
+            signOut: LiveSignOutUseCase(authRepository: authRepository)
+        )
     }
 #endif

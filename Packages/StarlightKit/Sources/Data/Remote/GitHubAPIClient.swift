@@ -28,7 +28,12 @@ struct GitHubAPIClient: Sendable {
     /// - Parameters:
     ///   - path: 土台の URL からのパス（例: `search/repositories`）
     ///   - queryItems: クエリ
-    func get(path: String, queryItems: [URLQueryItem] = []) async throws(AppError) -> Data {
+    ///   - accessToken: ログインしているときのアクセストークン。nil ならログインせずに呼ぶ
+    func get(
+        path: String,
+        queryItems: [URLQueryItem] = [],
+        accessToken: String? = nil
+    ) async throws(AppError) -> Data {
         var url = self._baseURL.appending(path: path)
         if !queryItems.isEmpty {
             url.append(queryItems: queryItems)
@@ -41,13 +46,16 @@ struct GitHubAPIClient: Sendable {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "X-GitHub-Api-Version")
+        if let accessToken {
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        }
 
         let data: Data
         let response: URLResponse
         do {
             (data, response) = try await self._session.data(for: request)
         } catch let error as URLError {
-            throw Self._appError(from: error)
+            throw Self.appError(from: error)
         } catch {
             throw .network
         }
@@ -98,8 +106,9 @@ struct GitHubAPIClient: Sendable {
         return Date(timeIntervalSince1970: reset)
     }
 
-    /// 通信できない状態だけを `.offline` にし、それ以外（タイムアウトを含む）は `.network` にする
-    private static func _appError(from error: URLError) -> AppError {
+    /// 通信できない状態だけを `.offline` にし、それ以外（タイムアウトを含む）は `.network` にする。
+    /// Device Flow のクライアントも同じ変換を使う
+    static func appError(from error: URLError) -> AppError {
         switch error.code {
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
             .offline
