@@ -15,6 +15,8 @@ final class LiveGitRepoRepository: GitRepoRepository {
     @ObservationIgnored private let _remote: any SearchRemoteDataSource
     @ObservationIgnored private let _cache: SearchResponseCache
     @ObservationIgnored private let _starStore: any StarStore
+    /// ログインの状態を見張る相手。Repository より長く生きるので、弱く持つ
+    @ObservationIgnored private weak var _authRepository: (any AuthRepository)?
     @ObservationIgnored private let _logger = Logger(subsystem: "StarlightKit", category: "LiveGitRepoRepository")
 
     /// GitHub から届いた値。応答の順のまま
@@ -35,10 +37,41 @@ final class LiveGitRepoRepository: GitRepoRepository {
     /// 今出している一覧を作った検索の条件。再取得はこの条件で検索し直す
     @ObservationIgnored private var _lastQuery: SearchQuery?
 
-    init(remote: any SearchRemoteDataSource, cache: SearchResponseCache, starStore: any StarStore) {
+    /// `authRepository` を渡すと、ログアウトの状態になるたびにスター状態を消す。
+    /// 手動のログアウトだけでなく、トークンの更新を拒否されたときなどの自動のログアウトも拾うため
+    init(
+        remote: any SearchRemoteDataSource,
+        cache: SearchResponseCache,
+        starStore: any StarStore,
+        authRepository: (any AuthRepository)? = nil
+    ) {
         self._remote = remote
         self._cache = cache
         self._starStore = starStore
+        self._authRepository = authRepository
+        self._observeSignOut()
+    }
+
+    /// `_authRepository.state` の変化を見張り、`.signedOut` になったらスター状態を消す。
+    /// `withObservationTracking` は 1 回の変化で終わるので、変化のたびに見張り直す。
+    /// 変化の通知は値が変わる前に届くので、変わったあとの値は次の MainActor の実行で読む
+    private func _observeSignOut() {
+        guard let authRepository = self._authRepository else {
+            return
+        }
+        withObservationTracking {
+            _ = authRepository.state
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    return
+                }
+                if self._authRepository?.state == .signedOut {
+                    self.clearStarStates()
+                }
+                self._observeSignOut()
+            }
+        }
     }
 
     func gitRepo(id: GitRepoID) -> GitRepo? {
