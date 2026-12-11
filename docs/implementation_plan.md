@@ -400,5 +400,5 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - [x] PR 6：詳細とスター（Step 25〜27）
 - [x] PR 7：画像ビューア（Step 28）
 - [x] PR 8：ログイン（Step 29〜35）
-- [ ] PR 9：スターを GitHub API へ（Step 36〜40）
+- [x] PR 9：スターを GitHub API へ（Step 36〜40）
 - [ ] PR 10：仕上げと README（Step 41〜43）
