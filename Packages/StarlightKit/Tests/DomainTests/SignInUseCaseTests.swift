@@ -8,11 +8,13 @@ struct SignInUseCaseTests {
     private func makeUseCase(
         deviceFlow: StubDeviceFlowService,
         repository: StubAuthRepository = StubAuthRepository(),
+        gitRepoRepository: StarStateRecordingRepository = StarStateRecordingRepository(),
         clock: StubClock = StubClock()
     ) -> LiveSignInUseCase {
         LiveSignInUseCase(
             deviceFlow: deviceFlow,
             authRepository: repository,
+            gitRepoRepository: gitRepoRepository,
             sleep: { try await clock.sleep($0) },
             now: { clock.now }
         )
@@ -53,6 +55,32 @@ struct SignInUseCaseTests {
         #expect(clock.sleptSeconds == [5, 5, 5])
         #expect(deviceFlow.receivedDeviceCodes == ["device-code", "device-code", "device-code"])
         #expect(repository.signedInCredentials == [.sample])
+    }
+
+    /// ログインできたら、スター状態を取り直すこと（ログインした人のスターを一覧に出すため）
+    @Test func reloadsStarStatesAfterSignIn() async throws {
+        let gitRepoRepository = StarStateRecordingRepository()
+        let useCase = self.makeUseCase(
+            deviceFlow: StubDeviceFlowService(pollResults: [.success(.authorized(.sample))]),
+            gitRepoRepository: gitRepoRepository
+        )
+
+        _ = try await useCase.waitForAuthorization(.sample())
+
+        #expect(gitRepoRepository.reloadStarStatesCount == 1)
+    }
+
+    /// ログインできなかったとき（期限切れ）は、スター状態を取り直さないこと
+    @Test func doesNotReloadStarStatesWithoutSignIn() async throws {
+        let gitRepoRepository = StarStateRecordingRepository()
+        let useCase = self.makeUseCase(
+            deviceFlow: StubDeviceFlowService(pollResults: [.success(.expired)]),
+            gitRepoRepository: gitRepoRepository
+        )
+
+        _ = try await useCase.waitForAuthorization(.sample())
+
+        #expect(gitRepoRepository.reloadStarStatesCount == 0)
     }
 
     /// `slow_down` を受けたら、それ以降は返された間隔で待つこと

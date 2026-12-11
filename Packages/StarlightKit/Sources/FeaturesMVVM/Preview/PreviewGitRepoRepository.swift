@@ -53,6 +53,14 @@
             self.gitRepos.first { $0.id == id }
         }
 
+        func reloadStarStates() {}
+
+        func clearStarStates() {
+            self.gitRepos = self.gitRepos.map { gitRepo in
+                gitRepo.copy(starCount: gitRepo.starCount - (gitRepo.isStarred ? 1 : 0), isStarred: false)
+            }
+        }
+
         func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError) {
             self.gitRepos = self.gitRepos.map { gitRepo in
                 guard gitRepo.id == id else {

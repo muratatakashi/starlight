@@ -77,3 +77,22 @@ struct LocalStarStoreTests {
         #expect(requested == [false])
     }
 }
+
+/// 端末の保存先を、Repository から使う形（`StarStore`）で確かめる
+struct LocalStarStoreConformanceTests {
+    /// 端末に保存したスター状態は、GitHub のスター数に含まれていないこと（段階 1 の数え方）
+    @Test func statesAreNotCountedInStarCount() throws {
+        let store = LocalStarStore(container: try LocalStarStore.makeContainer(isStoredInMemoryOnly: true))
+
+        #expect(!store.isCountedInStarCount)
+    }
+
+    /// Repository から保存したスター状態を、Repository から読めること
+    @Test func savesAndLoadsThroughStarStore() async throws {
+        let store = LocalStarStore(container: try LocalStarStore.makeContainer(isStoredInMemoryOnly: true))
+
+        try await store.save(isStarred: true, id: GitRepoID(1), fullName: "example/repo1")
+
+        #expect(await store.loadStates(for: [GitRepoID(1): "example/repo1"]) == [GitRepoID(1): true])
+    }
+}

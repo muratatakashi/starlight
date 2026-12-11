@@ -308,31 +308,37 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 ### PR 9：スターを GitHub API へ（段階 2）
 
 ### Step 36: スター状態の確認
-- **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る
-- **対象ファイル**: `Sources/Data/StarStatusChecker.swift`
+- **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る。1 件の通信は `GitHubStarStatusRemoteDataSource` に分け、まとめて確かめる処理（同時数・失敗の扱い）を通信から切り離してテストする。トークンは `AuthRepository.authorized` から受け取る（更新の決まりを通す）
+- **対象ファイル**: `Sources/Data/Star/StarStatusRemoteDataSource.swift`、`Sources/Data/Star/StarStatusChecker.swift`、`Tests/DataTests/StarStatusRemoteDataSourceTests.swift`、`StarStatusCheckerTests.swift`
 - **依存**: PR 8
-- **テスト**: 204 / 404 / その他のエラー、同時数の上限
+- **テスト**: 204 / 404 / その他のエラー、同時数の上限、未ログインでは確かめない、1 件の失敗は外すだけ、401・レート制限で残りを投げない
 - **コミット**: `feat: #N スター状態の確認を追加`
 
 ### Step 37: GitHub のスターの保存先
-- **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする
-- **対象ファイル**: `Sources/Data/GitHubStarService.swift`
+- **概要**: `GitHubStarService`（`PUT` / `DELETE /user/starred/{owner}/{repo}`、`Content-Length: 0`）。`StarStore` と同じ形で `LiveGitRepoRepository` に差し替えられるようにする。`GitHubAPIClient` に、本文のない PUT・DELETE を送る `send(_:path:accessToken:)` を足す。付け外しは非同期でトークンと `owner/repo` が要るので、`StarStore` とは別の `StarService` プロトコルにし、Repository への組み込みは Step 38 で行う
+- **対象ファイル**: `Sources/Data/Star/GitHubStarService.swift`、`Sources/Data/Remote/GitHubAPIClient.swift`、`Tests/DataTests/GitHubStarServiceTests.swift`、`GitHubAPIClientTests.swift`
 - **依存**: Step 36
 - **テスト**: 送るメソッドとパス、204 で成功、401 で `.unauthorized`
 - **コミット**: `feat: #N GitHub のスターの保存先を追加`
 
 ### Step 38: Repository を差し替える
 - **概要**: ふだんの組み立てで、スターの保存先を `GitHubStarService` に、スター状態を `StarStatusChecker` に替える。ログアウトしたらスター状態を消す。UI テスト用は `LocalStarStore` のまま
-- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`
+  - `StarStore` を「スター状態を読む・保存する」非同期の形にし、端末版（`LocalStarStore`）と GitHub 版（`GitHubStarStore`。`StarStatusChecker` と `GitHubStarService` を組み合わせる）の 2 つが実装する。Repository はこのプロトコルだけを見る（作者と決めた案 A）
+  - 読んだスター状態が GitHub のスター数に含まれるか（`isCountedInStarCount`）で、スター数の数え方を切り替える（ADR 0006）
+  - 一覧は先に出し、スター状態は検索のあとに読んでから反映する。読み直しが終わったら、保存中でない自分の操作は捨てて保存先の状態を正とする。消去のあとに届いた古い読み込みの結果は使わない
+  - `GitRepoRepository` に `reloadStarStates()`（ログインしたとき）と `clearStarStates()`（ログアウトしたとき）を足し、`SignInUseCase`・`SignOutUseCase` から呼ぶ
+- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`、`Sources/Data/Star/StarStore.swift`・`LocalStarStore.swift`・`GitHubStarStore.swift`、`Sources/Domain/GitRepoRepository.swift`、`Sources/Domain/UseCases/SignInUseCase.swift`・`SignOutUseCase.swift`、`Starlight/CompositionRoot.swift`、各テストと Stub
 - **依存**: Step 37
-- **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す
+- **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す。`GitHubStarStore` の単体テスト、ユースケースからの読み直し・消去の呼び出し
 - **コミット**: `feat: #N スターの保存先を GitHub API に差し替える`
 
 ### Step 39: ToggleStarUseCase ⚠️
 - **概要**: ログインを確かめ、未ログインなら `.unauthorized` を返す。詳細の ViewModel を、Repository を直接呼ぶ形からこのユースケースを呼ぶ形に替え、`.unauthorized` でログインのシートを出す
-- **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面
+  - トークンが無効になって `.unauthorized` が返ったときも、アラートではなくログインのシートを出す。シートはルート画面が持つので、詳細の画面は `onSignInRequired` で知らせる
+  - UI テストはスターの付け外しにログインが要るので、起動引数 `-UITestSignedIn` でダミーの認証情報を入れてログインの状態から始める（`-UITest` だけなら今までどおり未ログイン）
+- **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面、`RootView.swift`、`Sources/Data/Auth/AuthFactory.swift`、`Starlight/CompositionRoot.swift`・`StarlightApp.swift`、`StarlightUITests/StarFlowTests.swift`
 - **依存**: Step 38、Step 34
-- **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新
+- **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新（未ログイン・トークンの失効でログインを求める）
 - **コミット**: `feat: #N スターの付け外しをユースケースに移す`
 
 ### Step 40: 段階 2 の振り返り
@@ -394,5 +400,5 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - [x] PR 6：詳細とスター（Step 25〜27）
 - [x] PR 7：画像ビューア（Step 28）
 - [x] PR 8：ログイン（Step 29〜35）
-- [ ] PR 9：スターを GitHub API へ（Step 36〜40）
+- [x] PR 9：スターを GitHub API へ（Step 36〜40）
 - [ ] PR 10：仕上げと README（Step 41〜43）

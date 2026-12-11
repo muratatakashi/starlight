@@ -111,3 +111,47 @@ extension AuthCredential {
         refreshTokenExpiresAt: nil
     )
 }
+
+/// スターの付け外し、スター状態の取り直し・消去が呼ばれたかを記録する GitRepoRepository（ユースケースのテスト用）
+@Observable
+final class StarStateRecordingRepository: GitRepoRepository {
+    private(set) var gitRepos: [GitRepo] = []
+    @ObservationIgnored private(set) var reloadStarStatesCount = 0
+    @ObservationIgnored private(set) var clearStarStatesCount = 0
+    /// nil でなければ、`setStarred(_:id:)` はこのエラーを投げる
+    @ObservationIgnored var setStarredError: AppError?
+    /// `setStarred(_:id:)` に渡された内容（呼ばれた順）
+    @ObservationIgnored private(set) var receivedSetStarred: [SetStarredCall] = []
+
+    struct SetStarredCall: Equatable {
+        var isStarred: Bool
+        var id: GitRepoID
+    }
+
+    func search(_ query: SearchQuery) async throws(AppError) -> SearchOutcome {
+        .fresh
+    }
+
+    func refresh() async throws(AppError) -> SearchOutcome {
+        .fresh
+    }
+
+    func gitRepo(id: GitRepoID) -> GitRepo? {
+        nil
+    }
+
+    func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError) {
+        self.receivedSetStarred.append(SetStarredCall(isStarred: isStarred, id: id))
+        if let error = self.setStarredError {
+            throw error
+        }
+    }
+
+    func reloadStarStates() {
+        self.reloadStarStatesCount += 1
+    }
+
+    func clearStarStates() {
+        self.clearStarStatesCount += 1
+    }
+}

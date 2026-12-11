@@ -3,19 +3,17 @@ import Foundation
 
 /// `GitRepoRepository` を作る入口。Data の外に見せるのはこの型だけ
 public enum GitRepoRepositoryFactory {
-    /// ふだん使う組み立て（段階 1）。GitHub で検索し、スターは端末に保存する
-    public static func live() -> any GitRepoRepository {
-        let starStore: LocalStarStore
-        do {
-            starStore = try LocalStarStore.make()
-        } catch {
-            // メモリ上の保存先すら作れないのは、実行環境が壊れているとき
-            preconditionFailure("スターの保存先を作れませんでした: \(error)")
-        }
-        return LiveGitRepoRepository(
+    /// ふだん使う組み立て（段階 2）。GitHub で検索し、スターは GitHub に保存する（ADR 0004）
+    /// - Parameter authRepository: スター状態の確認と付け外しに使うログインの状態
+    public static func live(authRepository: any AuthRepository) -> any GitRepoRepository {
+        LiveGitRepoRepository(
             remote: GitHubSearchRemoteDataSource(),
             cache: SearchResponseCache(),
-            starStore: starStore
+            starStore: GitHubStarStore(
+                checker: StarStatusChecker(remote: GitHubStarStatusRemoteDataSource(), authRepository: authRepository),
+                service: GitHubStarService(),
+                authRepository: authRepository
+            )
         )
     }
 

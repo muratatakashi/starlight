@@ -24,6 +24,12 @@ struct GitHubAPIClient: Sendable {
         self._now = now
     }
 
+    /// 本文を送らないメソッド（スターの付け外しで使う）
+    enum Method: String, Sendable {
+        case put = "PUT"
+        case delete = "DELETE"
+    }
+
     /// GET で呼び、2xx なら中身を返す
     /// - Parameters:
     ///   - path: 土台の URL からのパス（例: `search/repositories`）
@@ -38,18 +44,44 @@ struct GitHubAPIClient: Sendable {
         if !queryItems.isEmpty {
             url.append(queryItems: queryItems)
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.timeoutInterval = Self.timeout
+        var request = self._request(url: url, method: "GET", accessToken: accessToken)
         // オフラインのときの表示は自前のキャッシュが受け持つ。URLCache が古い応答を返して
         // 取得に成功したことにならないよう、毎回取りにいく（ADR 0008）
         request.cachePolicy = .reloadIgnoringLocalCacheData
+        return try await self._perform(request)
+    }
+
+    /// 本文のない PUT・DELETE を送る。2xx なら成功
+    /// - Parameters:
+    ///   - method: 送るメソッド
+    ///   - path: 土台の URL からのパス（例: `user/starred/octocat/hello`）
+    ///   - accessToken: アクセストークン
+    func send(_ method: Method, path: String, accessToken: String) async throws(AppError) {
+        var request = self._request(
+            url: self._baseURL.appending(path: path),
+            method: method.rawValue,
+            accessToken: accessToken
+        )
+        // GitHub は、本文のない PUT に `Content-Length: 0` を求めている
+        request.setValue("0", forHTTPHeaderField: "Content-Length")
+        _ = try await self._perform(request)
+    }
+
+    /// 共通のヘッダとタイムアウトを付けたリクエストを作る
+    private func _request(url: URL, method: String, accessToken: String?) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = Self.timeout
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "X-GitHub-Api-Version")
         if let accessToken {
             request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         }
+        return request
+    }
 
+    /// リクエストを送り、2xx なら中身を返す。それ以外は `AppError` に変換する
+    private func _perform(_ request: URLRequest) async throws(AppError) -> Data {
         let data: Data
         let response: URLResponse
         do {

@@ -27,10 +27,23 @@ public enum AuthFactory {
 
     /// UI テスト用。ネットワークにも Keychain にも出ず、ログインしていない状態から始まる。
     /// ログインのシートでは決まったコードを見せ、許可を待ち続ける
-    public static func uiTest() -> AuthComponents {
+    /// - Parameter isSignedIn: true なら、ダミーの認証情報を入れてログインの状態で始める（スターの付け外しを確かめる UI テスト用）
+    public static func uiTest(isSignedIn: Bool = false) -> AuthComponents {
         let deviceFlow = FixtureDeviceFlowService()
+        let tokenStore = InMemoryTokenStore()
+        if isSignedIn {
+            // メモリ上の保存先なので失敗しない。トークンはどこにも送らない（ユーザーの取得もスターの保存先も通信しない）
+            try? tokenStore.save(
+                AuthCredential(
+                    accessToken: "ui-test",
+                    accessTokenExpiresAt: nil,
+                    refreshToken: nil,
+                    refreshTokenExpiresAt: nil
+                )
+            )
+        }
         let repository = LiveAuthRepository(
-            tokenStore: InMemoryTokenStore(),
+            tokenStore: tokenStore,
             userSource: OfflineUserRemoteDataSource(),
             deviceFlow: deviceFlow
         )

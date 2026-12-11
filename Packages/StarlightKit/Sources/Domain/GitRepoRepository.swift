@@ -22,6 +22,12 @@ public protocol GitRepoRepository: AnyObject, Observable {
 
     /// スターを付ける（`true`）・外す（`false`）。先に表示を変え、保存に失敗したら元に戻してエラーを投げる
     func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError)
+
+    /// 出しているリポジトリのスター状態を、保存先から読み直す。読み終わるのは待たない（ログインしたとき）
+    func reloadStarStates()
+
+    /// スター状態をすべて消し、スターなしとして出す。読み込み中の結果も使わない（ログアウトしたとき）
+    func clearStarStates()
 }
 
 /// `search(_:)` と `refresh()` の結果

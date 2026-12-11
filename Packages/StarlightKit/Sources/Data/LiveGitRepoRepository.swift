@@ -3,8 +3,10 @@ import Foundation
 import Observation
 import os
 
-/// `GitRepoRepository` の実装。GitHub から届いた値（`_records`）と自分のスター状態（`_starOverrides`）を合成して
-/// `gitRepos` を作る。画面はこの 1 か所だけを参照する（Single Source of Truth。ADR 0002）
+/// `GitRepoRepository` の実装。GitHub から届いた値（`_records`）と、保存先から読んだスター状態（`_loadedStarStates`）、
+/// 自分の操作（`_starOverrides`）を合成して `gitRepos` を作る。画面はこの 1 か所だけを参照する（Single Source of Truth。ADR 0002）
+///
+/// スターの保存先（端末か GitHub か）は `StarStore` の後ろに隠れていて、ここでは区別しない（ADR 0004）
 @Observable
 final class LiveGitRepoRepository: GitRepoRepository {
     /// 画面に出すリポジトリ。`_records` か `_starOverrides` が変わったときだけ作り直す
@@ -17,8 +19,17 @@ final class LiveGitRepoRepository: GitRepoRepository {
 
     /// GitHub から届いた値。応答の順のまま
     @ObservationIgnored private var _records: [GitRepoRecord] = []
-    /// 自分のスター状態。差分ではなく「今の状態」で持つので、何度検索し直しても数がずれない
+    /// 保存先から読んだスター状態。読み終わるまでは空（スターなしとして出す。ADR 0006）
+    @ObservationIgnored private var _loadedStarStates: [GitRepoID: Bool] = [:]
+    /// 自分の操作によるスター状態。差分ではなく「今の状態」で持つので、何度検索し直しても数がずれない。
+    /// 読み直しが終わったら、保存中でないものは捨てて保存先の状態を正とする
     @ObservationIgnored private var _starOverrides: [GitRepoID: Bool] = [:]
+    /// 保存中のリポジトリ。読み直しが終わっても、これらの操作は捨てない
+    @ObservationIgnored private var _savingIDs: Set<GitRepoID> = []
+    /// 読み込みの世代。消去や新しい読み込みで進め、古い読み込みの結果を使わないようにする
+    @ObservationIgnored private var _starStatesGeneration = 0
+    /// 読み込み中のスター状態。テストで終わるのを待つために公開している
+    @ObservationIgnored private(set) var pendingStarStates: Task<Void, Never>?
     /// `gitRepos` の id から位置を引く索引
     @ObservationIgnored private var _indexByID: [GitRepoID: Int] = [:]
     /// 今出している一覧を作った検索の条件。再取得はこの条件で検索し直す
@@ -28,12 +39,6 @@ final class LiveGitRepoRepository: GitRepoRepository {
         self._remote = remote
         self._cache = cache
         self._starStore = starStore
-        do {
-            self._starOverrides = try starStore.loadAll()
-        } catch {
-            // 読めなくても一覧は表示できるので、保存済みのスターなしで続ける
-            self._logger.error("保存済みのスターを読み込めませんでした")
-        }
     }
 
     func gitRepo(id: GitRepoID) -> GitRepo? {
@@ -74,27 +79,65 @@ final class LiveGitRepoRepository: GitRepoRepository {
     }
 
     func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError) {
-        guard self.gitRepo(id: id) != nil else {
+        guard let gitRepo = self.gitRepo(id: id) else {
             throw .notFound
         }
         let previous = self._starOverrides[id]
 
         // 先に画面へ反映し（楽観的更新）、保存に失敗したら元に戻す
         self._starOverrides[id] = isStarred
+        self._savingIDs.insert(id)
         self._recompose()
+        defer {
+            self._savingIDs.remove(id)
+        }
         do {
-            try self._starStore.save(isStarred: isStarred, for: id)
+            try await self._starStore.save(isStarred: isStarred, id: id, fullName: gitRepo.fullName)
         } catch {
             self._starOverrides[id] = previous
             self._recompose()
-            throw .persistence
+            // 401 ならログインを促すなど、理由ごとに表示を変えられるよう、そのまま伝える
+            throw error
         }
+    }
+
+    func reloadStarStates() {
+        self._starStatesGeneration += 1
+        let generation = self._starStatesGeneration
+        let targets = Dictionary(
+            self._records.map { ($0.id, $0.fullName) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        self.pendingStarStates?.cancel()
+        self.pendingStarStates = Task { [weak self] in
+            guard let self else {
+                return
+            }
+            let states = await self._starStore.loadStates(for: targets)
+            // 読んでいる間に消された、または新しい読み込みが始まったら、この結果は使わない
+            guard generation == self._starStatesGeneration else {
+                return
+            }
+            self._loadedStarStates = states
+            self._starOverrides = self._starOverrides.filter { self._savingIDs.contains($0.key) }
+            self._recompose()
+        }
+    }
+
+    func clearStarStates() {
+        self._starStatesGeneration += 1
+        self.pendingStarStates?.cancel()
+        self._loadedStarStates = [:]
+        self._starOverrides = [:]
+        self._recompose()
     }
 
     private func _replaceRecords(_ records: [GitRepoRecord], query: SearchQuery) {
         self._records = records
         self._lastQuery = query
         self._recompose()
+        // 一覧は先に出し、スター状態は読み終わってから反映する（ADR 0006）
+        self.reloadStarStates()
     }
 
     private func _saveCache(_ data: Data) {
@@ -107,10 +150,14 @@ final class LiveGitRepoRepository: GitRepoRepository {
     }
 
     private func _recompose() {
+        let isCountedInStarCount = self._starStore.isCountedInStarCount
         let gitRepos = self._records.map { record in
-            // 段階 1：検索の API からは自分がスター済みかが分からないので、GitHub 上のスター状態は false として扱い、
-            // 端末に保存したスター状態だけを反映する（ADR 0004）
-            record.makeGitRepo(serverIsStarred: false, isStarred: self._starOverrides[record.id] ?? false)
+            let loaded = self._loadedStarStates[record.id] ?? false
+            // GitHub から読んだ状態はスター数に含まれている。端末に保存した状態は含まれていない（ADR 0006）
+            return record.makeGitRepo(
+                serverIsStarred: isCountedInStarCount && loaded,
+                isStarred: self._starOverrides[record.id] ?? loaded
+            )
         }
         self._indexByID = Dictionary(
             gitRepos.enumerated().map { ($1.id, $0) },

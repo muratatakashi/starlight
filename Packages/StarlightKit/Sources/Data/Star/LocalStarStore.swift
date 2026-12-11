@@ -68,3 +68,25 @@ final class LocalStarStore: StarStore {
         }
     }
 }
+
+// MARK: - StarStore
+
+extension LocalStarStore {
+    var isCountedInStarCount: Bool {
+        false
+    }
+
+    func loadStates(for targets: [GitRepoID: String]) async -> [GitRepoID: Bool] {
+        do {
+            return try self.loadAll()
+        } catch {
+            // 読めなくても一覧は表示できるので、保存済みのスターなしで続ける
+            Self._logger.error("保存済みのスターを読み込めませんでした")
+            return [:]
+        }
+    }
+
+    func save(isStarred: Bool, id: GitRepoID, fullName: String) async throws(AppError) {
+        try self.save(isStarred: isStarred, for: id)
+    }
+}
