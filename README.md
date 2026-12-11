@@ -139,7 +139,7 @@ graph TD
 
 ## 今後
 
-- **TCA 版**：`FeaturesTCA` と App ターゲット `StarlightTCA` を足し、MVVM 版と同じ `Domain`・`Data`・`DesignSystem` の上で見比べる。下の層を変える必要が出たら ADR に残す
+- **TCA 版**（作っているところ）：`FeaturesTCA` と App ターゲット `StarlightTCA` を足し、MVVM 版と同じ `Domain`・`Data` の上で見比べる。設計は [設計書 §12](docs/design.md#12-tca-版) と [ADR 0012](docs/adr/0012-adding-tca.md)・[0013](docs/adr/0013-tca-dependency-clients.md)・[0014](docs/adr/0014-shared-views-in-design-system.md)
 - **ページネーション**：今は検索結果の最初のページだけを出している。無限スクロールを足す
 - **自分のスター一覧**：iPad のサイドバーに、ログイン中のユーザーがスターを付けたリポジトリを出す
 

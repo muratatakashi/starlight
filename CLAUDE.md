@@ -14,8 +14,8 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 
 - SwiftUI + Observation（`@Observable`）。Swift 6 言語モード、デフォルト分離は MainActor
 - iOS 27.0 以上。iPhone と iPad（`NavigationSplitView`）。Mac / visionOS は対象外
-- 実行時依存は Kingfisher のみ。開発用に SwiftLint / swift-format
-- 依存注入はイニシャライザ注入。組み立ては App ターゲットの CompositionRoot に集約する
+- 実行時依存は Kingfisher と TCA（`swift-composable-architecture`）のみ。TCA に依存してよいのは `FeaturesTCA` と `FeaturesTCATests` だけ（ADR 0012）。開発用に SwiftLint / swift-format
+- 依存注入はイニシャライザ注入。組み立ては App ターゲットの CompositionRoot に集約する。TCA 版は、CompositionRoot で組み立てた依存クライアントを `@Dependency` で渡す（ADR 0013）
 - データは GitHub REST API
 
 ## モジュール構成
@@ -32,7 +32,7 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 - 層の境界はアクセス制御で守る。モジュール外に見せるものだけ `public` にする
 - Kingfisher を import するのは `DesignSystem` の `RemoteImage` だけ
 - SwiftData の `@Model` は `Data` の中に閉じる。`Domain` より外には struct だけを渡す
-- あとで TCA 版（`FeaturesTCA` と App ターゲット `StarlightTCA`）を足す。そのとき `Domain`・`Data`・`DesignSystem` は変えない。変える必要が出たら ADR に残す
+- TCA 版（`FeaturesTCA` と App ターゲット `StarlightTCA`）を足している途中（設計書 §12、実装計画の PR 11〜18）。`Domain`・`Data` は変えない。変える必要が出たら ADR に残す。共通の見た目は `DesignSystem` に移して両方の版で使う（ADR 0014）
 
 ## 名前
 
