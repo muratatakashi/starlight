@@ -51,6 +51,19 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # 起動したばかりのシミュレータでは、1 本目の UI テストがアプリの起動で時間切れになることがある（issue #23）。
+      # テストの前に起動し、起動し終わるまで待っておく。名前と OS は DESTINATION と同じ端末を選ぶ
+      - name: シミュレータを起動しておく
+        run: |
+          UDID=$(xcrun simctl list devices available --json \
+            | jq -r '.devices | to_entries[] | select(.key | endswith("iOS-27-2")) | .value[] | select(.name == "iPhone 17") | .udid' \
+            | head -n 1)
+          if [ -z "$UDID" ]; then
+            echo "iPhone 17（iOS 27.2）のシミュレータが見つかりません"
+            exit 1
+          fi
+          echo "起動する端末: $UDID"
+          xcrun simctl bootstatus "$UDID" -b
       - name: アプリのビルドと UI テスト
         run: >
           xcodebuild test
