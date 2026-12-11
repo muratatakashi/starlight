@@ -13,7 +13,8 @@ public enum GitRepoRepositoryFactory {
                 checker: StarStatusChecker(remote: GitHubStarStatusRemoteDataSource(), authRepository: authRepository),
                 service: GitHubStarService(),
                 authRepository: authRepository
-            )
+            ),
+            authRepository: authRepository
         )
     }
 
