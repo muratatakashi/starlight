@@ -21,7 +21,7 @@ GitHub のリポジトリを検索して、詳細を見たりスターを付け�
 | 項目 | 方針 | 理由（要約） |
 | --- | --- | --- |
 | UI | SwiftUI + Observation | iOS 27 限定で最新の API を制約なく使える |
-| アーキテクチャ | MVVM（`FeaturesMVVM`）。あとで TCA 版（`FeaturesTCA`）を横に並べる | 画面の層だけを取り替えて比べる。下の層は共有する（ADR 0001） |
+| アーキテクチャ | MVVM（`FeaturesMVVM`）。TCA 版（`FeaturesTCA`）を横に並べる（§12） | 画面の層だけを取り替えて比べる。下の層は共有する（ADR 0001・0012） |
 | ユースケース層 | 必要なところだけ置く | 複数の Repository を組み合わせる・手順がある操作だけをユースケースにする。呼ぶだけのものは作らない（ADR 0003） |
 | 言語モード | Swift 6、デフォルト MainActor | データ競合をコンパイル時に検出する |
 | モジュール | ローカル Swift Package に `Domain` / `Data` / `DesignSystem` / `FeaturesMVVM` | 層の境界をアクセス制御で守る |
@@ -39,9 +39,9 @@ GitHub のリポジトリを検索して、詳細を見たりスターを付け�
 ```mermaid
 graph TD
     App["App（Starlight）<br/>CompositionRoot"]
-    AppTCA["App（StarlightTCA）<br/>あとで足す"]
+    AppTCA["App（StarlightTCA）<br/>CompositionRoot（§12）"]
     MVVM["FeaturesMVVM<br/>View / ViewModel"]
-    TCA["FeaturesTCA<br/>あとで足す"]
+    TCA["FeaturesTCA<br/>Reducer / View（§12）"]
     Data["Data<br/>API / DTO / Repository 実装 / Keychain / SwiftData / キャッシュ"]
     DS["DesignSystem<br/>RemoteImage / StarBadge / 色"]
     Domain["Domain<br/>エンティティ / Repository プロトコル / ユースケース / おすすめの選定"]
@@ -197,8 +197,71 @@ sequenceDiagram
 | [0009](adr/0009-naming-gitrepo.md) | 名前（`GitRepo`） |
 | [0010](adr/0010-inherited-decisions.md) | Swift 6 / Observation / Kingfisher など、元にしたアプリから引き継いだ判断 |
 | [0011](adr/0011-expiring-tokens-and-refresh.md) | アクセストークンは期限付きにし、リフレッシュトークンで更新する |
+| [0012](adr/0012-adding-tca.md) | TCA 版を同じリポジトリに足し、TCA は画面の層だけに入れる |
+| [0013](adr/0013-tca-dependency-clients.md) | TCA 版では、Repository とユースケースを依存クライアント越しに使い、Repository の値を State に写す |
+| [0014](adr/0014-shared-views-in-design-system.md) | 画面の層にあった共通の見た目を DesignSystem に移す |
 
 ## 11. 未決のこと
 
 - ページネーション（無限スクロール）を最初から入れるか、あとにするか
 - iPad のサイドバーに「自分のスター」の一覧を出すか（ログイン後の追加機能の候補）
+
+## 12. TCA 版
+
+MVVM 版と同じ機能を、The Composable Architecture（TCA）で作る。`Domain`・`Data` は変えずに共有する（ADR 0012）。
+
+### 12.1 モジュールとターゲット
+
+| 名前 | 種類 | 内容 | 依存 |
+| --- | --- | --- | --- |
+| `FeaturesTCA` | パッケージのモジュール | Reducer・View・依存クライアント・`AppError` の文言 | `Domain`、`DesignSystem`、TCA |
+| `FeaturesTCATests` | パッケージのテスト | `TestStore` での Reducer のテスト | `FeaturesTCA` |
+| `StarlightTCA` | アプリ | CompositionRoot（`Data` の実装を依存クライアントに包んで Store に渡す） | `FeaturesTCA`、`Data` |
+| `StarlightTCAUITests` | UI テスト | MVVM 版と同じテスト（ソースを 2 つの UI テストのターゲットで共有する） | ― |
+
+- TCA は `swift-composable-architecture` の 1.26.2 以上。`FeaturesTCA` と `FeaturesTCATests` だけが依存する
+- 一覧の行・バナー・アバターのボタンは `DesignSystem` に移し、両方の版で使う（ADR 0014）
+- アクセシビリティの識別子は MVVM 版と同じにする。UI テストのソースを共有できるようにするため
+
+### 12.2 Reducer
+
+| Reducer | 持つ状態 | 主な Action |
+| --- | --- | --- |
+| `AppFeature` | 一覧・詳細のパス・ログインのシート・アカウント | 起動（ログインの復元）、子の Action の中継 |
+| `GitRepoListFeature` | 検索語・読み込みの段階・写したリポジトリ・バナーのエラー | `task`（購読の開始と最初の検索）、検索語の変更（0.5 秒待つ）、プル更新、リトライ、`gitReposChanged` |
+| `GitRepoDetailFeature` | 表示中の id・写したリポジトリ・似ているリポジトリ・アラート | `task`（購読）、スターのボタン、似ているリポジトリの選択、`gitReposChanged` |
+| `SignInFeature` | コード・待っている状態・エラー | コードの要求、ブラウザを開く、許可を待つ（キャンセルできる）、やり直し |
+| `AccountFeature` | ログインの状態 | `task`（購読）、ログアウト |
+
+- iPad では `NavigationSplitView` の詳細カラムに、詳細の `StackState` を置く。似ているリポジトリはそこに積む
+- 未ログインでスターを押したら、`ToggleStarClient` が返す `AppError.unauthorized` を受けて、ログインのシートを出す
+
+### 12.3 データの流れ
+
+```mermaid
+sequenceDiagram
+    participant V as 詳細の View
+    participant D as GitRepoDetailFeature
+    participant C as ToggleStarClient / GitRepoClient
+    participant R as GitRepoRepository
+
+    V->>D: starButtonTapped
+    D->>C: setStarred(反対の値, id)
+    C->>R: ToggleStarUseCase 越しに付け外し
+    R-->>C: gitRepos が変わる（Observations）
+    C-->>D: gitReposChanged（購読から届く）
+    D->>D: State の写しを更新
+    alt 失敗
+        C-->>D: AppError
+        D->>D: アラートを出す（表示は Repository が元に戻す）
+    end
+```
+
+- 持ち主は `GitRepoRepository` のまま。Reducer は購読して写すだけで、先回りして `State` を書き換えない（ADR 0013）
+- 一覧と詳細は同じ購読元から写すので、詳細でスターを付けると一覧の写しも同じ値になる
+
+### 12.4 テスト
+
+- 単体テスト：`FeaturesTCATests` で、各 Reducer の Action ごとの `State` の変化と Effect を `TestStore` で確かめる。時計は `TestClock`、クライアントはテスト用の値に差し替える
+- UI テスト：MVVM 版の `StarFlowTests`・`AccessibilityAuditTests` を、`StarlightTCAUITests` でも動かす
+- CI：TCA 版のアプリのテストを足す。マクロの検証は `-skipMacroValidation` で飛ばす（ADR 0012）

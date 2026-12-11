@@ -20,6 +20,14 @@ PR ごとに issue を作る（各 PR に着手するときに作成する）。
 | 8 | ログイン | `feature/sign_in_#N` | 29〜35 | 2 |
 | 9 | スターを GitHub API へ | `feature/github_star_#N` | 36〜40 | 2 |
 | 10 | 仕上げと README | `feature/polish_#N` | 41〜43 | ― |
+| 11 | TCA 版の設計と計画 | `feature/tca_design_#N` | 44 | ― |
+| 12 | TCA 版の土台 | `feature/tca_setup_#N` | 45〜47 | ― |
+| 13 | 共通の見た目を DesignSystem へ | `feature/shared_views_#N` | 48〜49 | ― |
+| 14 | TCA の依存クライアント | `feature/tca_clients_#N` | 50〜51 | ― |
+| 15 | TCA 版の一覧と検索 | `feature/tca_list_#N` | 52〜54 | ― |
+| 16 | TCA 版のログイン | `feature/tca_sign_in_#N` | 55〜56 | ― |
+| 17 | TCA 版の詳細とスター | `feature/tca_detail_#N` | 57〜59 | ― |
+| 18 | TCA 版の仕上げと README | `feature/tca_polish_#N` | 60〜62 | ― |
 
 ### 進め方
 
@@ -371,11 +379,164 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - **テスト**: リンクと画像が実在するファイルを指す
 - **コミット**: `docs: #N README を書く`
 
+### PR 11：TCA 版の設計と計画
+
+TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca.md)・[0013](adr/0013-tca-dependency-clients.md)・[0014](adr/0014-shared-views-in-design-system.md)。
+
+### Step 44: TCA 版の設計と計画を書く
+- **概要**: ADR 0012〜0014、設計書 §12、この計画の PR 11〜18、CLAUDE.md・README の TCA 版の記述を書く
+- **対象ファイル**: `docs/adr/0012-adding-tca.md`、`docs/adr/0013-tca-dependency-clients.md`、`docs/adr/0014-shared-views-in-design-system.md`、`docs/design.md`、`docs/implementation_plan.md`、`CLAUDE.md`、`README.md`
+- **依存**: PR 10
+- **テスト**: リンクが実在するファイルを指す。元にしたアプリの言葉が残っていないことを grep で確かめる
+- **コミット**: `docs: #N TCA 版の設計と実装計画を書く`
+
+### PR 12：TCA 版の土台
+
+### Step 45: TCA を足し、`FeaturesTCA` を作る ⚠️
+- **概要**: `Package.swift` に `swift-composable-architecture`（`from: "1.26.2"`）と、`FeaturesTCA`・`FeaturesTCATests` を足す。仮の Reducer を 1 つ作り、MainActor をデフォルトにしたまま `@Reducer`・`@ObservableState` が通るかを確かめる。コマンドラインで `-skipMacroValidation` が要るかも確かめ、結果を ADR 0012 と CLAUDE.md のコマンドに書く
+- **対象ファイル**: `Packages/StarlightKit/Package.swift`、`Packages/StarlightKit/Sources/FeaturesTCA/`、`Packages/StarlightKit/Tests/FeaturesTCATests/`、`docs/adr/0012-adding-tca.md`、`CLAUDE.md`、`README.md`（実行時の依存の記述）
+- **依存**: PR 11
+- **テスト**: 仮の Reducer の `TestStore` のテスト 1 件と、既存のパッケージのテストが通る
+- **コミット**: `chore: #N TCA を足して FeaturesTCA を作る`
+
+### Step 46: App ターゲット `StarlightTCA` と UI テストのターゲットを作る ⚠️
+- **概要**: `project.xcproj` に `StarlightTCA`（バンドル ID `io.github.muratatakashi.StarlightTCA`、xcconfig は MVVM 版と同じもの）と `StarlightTCAUITests` を足す。共有スキーム `StarlightTCA.xcscheme` を作る。UI テストのソースは `StarlightUITests` のものを両方のターゲットに入れる。アプリは仮の画面を出す
+- **対象ファイル**: `Starlight.xcodeproj/project.xcproj`、`Starlight.xcodeproj/xcshareddata/xcschemes/StarlightTCA.xcscheme`、`StarlightTCA/`、`CLAUDE.md`
+- **依存**: Step 45
+- **テスト**: `xcodebuild build` が `StarlightTCA` スキームで通る。MVVM 版のビルドと UI テストが今までどおり通る
+- **コミット**: `chore: #N TCA 版のアプリと UI テストのターゲットを作る`
+
+### Step 47: CI に TCA 版を足す
+- **概要**: CI のワークフローに、TCA 版のアプリのビルドと UI テストを足す。Step 45 で要ると分かった場合は `-skipMacroValidation` を付ける。Lint と format の対象に `StarlightTCA` を足す
+- **対象ファイル**: `.github/workflows/ci.yml`、`.swiftlint.yml`、`CLAUDE.md`
+- **依存**: Step 46
+- **テスト**: PR の CI が通る
+- **コミット**: `chore: #N CI で TCA 版をビルドしてテストする`
+
+### PR 13：共通の見た目を DesignSystem へ
+
+### Step 48: 一覧の行とアバターのボタンを移す
+- **概要**: `GitRepoRow`・`OwnerAvatarButton` を `DesignSystem` に移して `public` にする。使う文字列を `DesignSystem` の String Catalog に移す（ADR 0014）
+- **対象ファイル**: `Packages/StarlightKit/Sources/DesignSystem/`、`Packages/StarlightKit/Sources/FeaturesMVVM/`、両方の `Localizable.xcstrings`
+- **依存**: PR 11
+- **テスト**: パッケージのテストと MVVM 版の UI テストが今までどおり通る。一覧と詳細のスクリーンショットを移す前と見比べる
+- **コミット**: `refactor: #N 一覧の行とアバターのボタンを DesignSystem に移す`
+
+### Step 49: バナーを文言で受け取る形にして移す
+- **概要**: `StatusBanner` を、`AppError` ではなくアイコン・見出し・本文を受け取る形に変えて `DesignSystem` に移す。`AppError` からの変換は `FeaturesMVVM` に残す
+- **対象ファイル**: `Packages/StarlightKit/Sources/DesignSystem/StatusBanner.swift`、`Packages/StarlightKit/Sources/FeaturesMVVM/GitRepoList/`
+- **依存**: Step 48
+- **テスト**: 同上。オフライン・レート制限のバナーを見比べる
+- **コミット**: `refactor: #N バナーを文言で受け取る形にして DesignSystem に移す`
+
+### PR 14：TCA の依存クライアント
+
+### Step 50: 依存クライアントを作る
+- **概要**: `GitRepoClient`・`AuthClient`・`SignInClient`・`SignOutClient`・`ToggleStarClient` を `@DependencyClient` で作る。テスト用の値（呼ぶと失敗するもの）とプレビュー用の値を用意する（ADR 0013）
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/Clients/`
+- **依存**: Step 45
+- **テスト**: テスト用の値で、`AsyncStream` から流した値を受け取れることを確かめる
+- **コミット**: `feat: #N TCA の依存クライアントを作る`
+
+### Step 51: 本物のクライアントを組み立てる ⚠️
+- **概要**: `StarlightTCA` の `CompositionRoot` で、`Data` の実装を MainActor の箱に入れ、クライアントのクロージャから呼ぶ。`gitRepos` と `state` の変化を `Observations` で `AsyncStream` に流す。起動引数 `-UITest`・`-UITestSignedIn` を MVVM 版と同じに扱う
+- **対象ファイル**: `StarlightTCA/CompositionRoot.swift`、`StarlightTCA/LiveClients.swift`
+- **依存**: Step 46、Step 50
+- **テスト**: アプリのビルドが通る。仮の画面で、一覧の件数が出ることをシミュレータで確かめる。`Domain`・`Data` に差分がないことを `git diff --stat` で確かめる
+- **コミット**: `feat: #N TCA 版で本物のクライアントを組み立てる`
+
+### PR 15：TCA 版の一覧と検索
+
+### Step 52: 一覧の Reducer
+- **概要**: `GitRepoListFeature`。最初の検索、購読して写す、検索語の変更（0.5 秒待ち、前の検索は取り消す）、プル更新、キャッシュのバナー、エラー画面とリトライ
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/GitRepoList/GitRepoListFeature.swift`、`Packages/StarlightKit/Tests/FeaturesTCATests/GitRepoListFeatureTests.swift`
+- **依存**: Step 50
+- **テスト**: `TestStore` と `TestClock` で、MVVM 版の一覧の ViewModel のテストと同じ場面を確かめる
+- **コミット**: `feat: #N TCA 版の一覧の Reducer`
+
+### Step 53: 一覧の画面
+- **概要**: `GitRepoListView`（TCA 版）。スケルトン・行・バナー・エラー画面・検索バー・プル更新。`AppError` の文言を `FeaturesTCA` に置く
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/GitRepoList/`、`Packages/StarlightKit/Sources/FeaturesTCA/Common/AppError+Message.swift`、`Packages/StarlightKit/Sources/FeaturesTCA/Resources/Localizable.xcstrings`
+- **依存**: Step 49、Step 52
+- **テスト**: プレビューとシミュレータで確認
+- **コミット**: `feat: #N TCA 版の一覧の画面`
+
+### Step 54: アプリの Reducer と遷移 ⚠️
+- **概要**: `AppFeature` と `RootView`（TCA 版）。`NavigationSplitView` と、詳細カラムの `StackState`。起動時のログインの復元。詳細はまだ仮の画面
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/App/`、`StarlightTCA/StarlightTCAApp.swift`
+- **依存**: Step 51、Step 53
+- **テスト**: `AppFeature` の `TestStore` のテスト。iPhone と iPad のシミュレータで一覧から仮の詳細へ移れる
+- **コミット**: `feat: #N TCA 版のアプリの組み立てと遷移`
+
+### PR 16：TCA 版のログイン
+
+### Step 55: ログインとアカウントの Reducer
+- **概要**: `SignInFeature`（コードの要求、許可を待つ、キャンセル、期限切れのやり直し）と `AccountFeature`（状態の購読、ログアウト）。手順は `SignInClient` 越しに `Domain` のユースケースに任せる
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/SignIn/`、`Packages/StarlightKit/Tests/FeaturesTCATests/`
+- **依存**: Step 54
+- **テスト**: `TestStore` で、MVVM 版のログインの ViewModel のテストと同じ場面を確かめる
+- **コミット**: `feat: #N TCA 版のログインの Reducer`
+
+### Step 56: ログインのシートとアカウントのボタン
+- **概要**: シートとナビゲーションバーのボタン。`AppFeature` からシートを出す
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/SignIn/`、`Packages/StarlightKit/Sources/FeaturesTCA/App/`
+- **依存**: Step 55
+- **テスト**: シミュレータで、本物の GitHub でログインとログアウトができる（許可は作者が行う）
+- **コミット**: `feat: #N TCA 版のログインの画面`
+
+### PR 17：TCA 版の詳細とスター
+
+### Step 57: 詳細の Reducer
+- **概要**: `GitRepoDetailFeature`。購読して写す、似ているリポジトリ、スターのボタン（未ログインならログインのシートを求める、失敗したらアラート）、見つからないとき
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/GitRepoDetail/`、`Packages/StarlightKit/Tests/FeaturesTCATests/`
+- **依存**: Step 55
+- **テスト**: `TestStore` で、MVVM 版の詳細の ViewModel のテストと同じ場面を確かめる
+- **コミット**: `feat: #N TCA 版の詳細の Reducer`
+
+### Step 58: 詳細の画面
+- **概要**: `GitRepoDetailView`（TCA 版）。フローティングのスターのボタン、アバターの全画面表示、似ているリポジトリへの遷移（iPad では詳細カラムに積む）
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/GitRepoDetail/`
+- **依存**: Step 57
+- **テスト**: iPhone と iPad のシミュレータで、スターの付け外しが一覧に反映される
+- **コミット**: `feat: #N TCA 版の詳細の画面`
+
+### Step 59: UI テスト
+- **概要**: 共有した `StarFlowTests`・`AccessibilityAuditTests` を `StarlightTCA` で通す。識別子が足りなければ TCA 版の画面に足す
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/`、必要なら `StarlightUITests/`
+- **依存**: Step 58
+- **テスト**: 2 つのアプリの UI テストがどちらも通る
+- **コミット**: `test: #N TCA 版で UI テストを通す`
+
+### PR 18：TCA 版の仕上げと README
+
+### Step 60: Dynamic Type・VoiceOver・ダークモードの点検
+- **概要**: Step 41 と同じ点検を TCA 版で行う
+- **対象ファイル**: 問題があったところ
+- **依存**: PR 17
+- **テスト**: スクリーンショットで確認
+- **コミット**: `fix: #N …`
+
+### Step 61: 下の層を変えたかの振り返り
+- **概要**: PR 12〜17 で `Domain`・`Data`・`DesignSystem` を変えたところを `git diff --stat` で数え、理由を ADR 0001 の「影響」に書く
+- **対象ファイル**: `docs/adr/0001-module-structure.md`
+- **依存**: Step 60
+- **テスト**: 書いた差分の数が `git diff --stat` と合う
+- **コミット**: `docs: #N TCA 版を足して変えた下の層を ADR 0001 に記録`
+
+### Step 62: README
+- **概要**: TCA 版の動かし方、MVVM 版との比べ（状態の持ち方・依存の渡し方・テストの書き方・コードの量）、学んだこと、採用しなかった案を足す
+- **対象ファイル**: `README.md`
+- **依存**: Step 61
+- **テスト**: リンクと画像が実在するファイルを指す
+- **コミット**: `docs: #N README に TCA 版を書く`
+
 ## 並行して進められる作業
 
 - PR 4（DesignSystem）は PR 2・3 と並行できる
 - PR 8 の Step 29〜30 は PR 3 のあとならいつでも始められる
 - Step 6（client ID の置き場所）と、作者による OAuth アプリの登録は、PR 8 までに済めばよい
+- PR 13（共通の見た目）は PR 12・14 と並行できる。Step 53 までに済めばよい
+- PR 14 の Step 50 は Step 45 のあとならいつでも始められる
 
 ## リスクのあるステップ
 
@@ -389,6 +550,10 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 | 35 | 作者の OAuth アプリの準備ができていない | PR 8 の Step 34 までは Stub で進め、Step 35 だけ後回しにする |
 | 35 | OAuth アプリでは client secret なしでトークンを更新できない | 更新に失敗したらログアウトする動きのまま出し、8 時間ごとのログインになることを ADR 0011 に追記して作者に相談する |
 | 39 | 段階 2 で画面の層（詳細の ViewModel）を変えることになる | 想定した変更として ADR 0004 に記録する（Step 40） |
+| 45 | TCA のマクロが、MainActor をデフォルトにしたモジュールで通らない | `FeaturesTCA` だけ既定の分離に戻し、ADR 0012 に理由を追記する |
+| 46 | JSON 形式のプロジェクトファイルに、2 つ目のアプリと UI テストのターゲットを足す | 2 回失敗したら、作者に Xcode の画面で作ってもらう |
+| 51 | MainActor の Repository を `Sendable` なクロージャから呼ぶ・`Observations` で変化を流す | 箱の形を変えて試す。`Domain`・`Data` を変える必要が出たら ADR 0013 に記録してから変える |
+| 54 | `NavigationSplitView` の詳細カラムに `StackState` を置く | MVVM 版の `AppNavigation` と同じ形（詳細カラムに `NavigationStack`）にそろえ、TCA の `NavigationStack(path:)` に載せる |
 
 ## 進捗
 
@@ -402,3 +567,11 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 - [x] PR 8：ログイン（Step 29〜35）
 - [x] PR 9：スターを GitHub API へ（Step 36〜40）
 - [x] PR 10：仕上げと README（Step 41〜43）
+- [ ] PR 11：TCA 版の設計と計画（Step 44）
+- [ ] PR 12：TCA 版の土台（Step 45〜47）
+- [ ] PR 13：共通の見た目を DesignSystem へ（Step 48〜49）
+- [ ] PR 14：TCA の依存クライアント（Step 50〜51）
+- [ ] PR 15：TCA 版の一覧と検索（Step 52〜54）
+- [ ] PR 16：TCA 版のログイン（Step 55〜56）
+- [ ] PR 17：TCA 版の詳細とスター（Step 57〜59）
+- [ ] PR 18：TCA 版の仕上げと README（Step 60〜62）
