@@ -11,15 +11,17 @@ struct CompositionRoot {
     let authRepository: any AuthRepository
     let signIn: any SignInUseCase
     let signOut: any SignOutUseCase
+    let toggleStar: any ToggleStarUseCase
 
     /// 起動引数 `-UITest` があれば、アプリに入れた JSON を返し、スターをメモリ上だけに保存する。
     /// ログインもネットワークと Keychain に出ず、ログインしていない状態から始める。
-    /// UI テストがネットワークや前回の状態に左右されないようにするため
+    /// UI テストがネットワークや前回の状態に左右されないようにするため。
+    /// `-UITestSignedIn` もあれば、ダミーの認証情報でログインの状態から始める（スターの付け外しにはログインが要るため）
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> CompositionRoot {
         let repository: any GitRepoRepository
         let auth: AuthComponents
         if arguments.contains("-UITest") {
-            auth = AuthFactory.uiTest()
+            auth = AuthFactory.uiTest(isSignedIn: arguments.contains("-UITestSignedIn"))
             repository = GitRepoRepositoryFactory.uiTest(fixture: Self._loadFixture())
         } else {
             auth = AuthFactory.live(
@@ -38,7 +40,8 @@ struct CompositionRoot {
                 authRepository: auth.repository,
                 gitRepoRepository: repository
             ),
-            signOut: LiveSignOutUseCase(authRepository: auth.repository, gitRepoRepository: repository)
+            signOut: LiveSignOutUseCase(authRepository: auth.repository, gitRepoRepository: repository),
+            toggleStar: LiveToggleStarUseCase(authRepository: auth.repository, gitRepoRepository: repository)
         )
     }
 

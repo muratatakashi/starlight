@@ -8,6 +8,7 @@ import SwiftUI
 public struct RootView: View {
     private let _repository: any GitRepoRepository
     private let _signIn: any SignInUseCase
+    private let _toggleStar: any ToggleStarUseCase
     @Bindable private var _navigation: AppNavigation
     @State private var _listViewModel: GitRepoListViewModel
     @State private var _accountViewModel: AccountViewModel
@@ -17,10 +18,12 @@ public struct RootView: View {
         navigation: AppNavigation,
         authRepository: any AuthRepository,
         signIn: any SignInUseCase,
-        signOut: any SignOutUseCase
+        signOut: any SignOutUseCase,
+        toggleStar: any ToggleStarUseCase
     ) {
         self._repository = repository
         self._signIn = signIn
+        self._toggleStar = toggleStar
         self.__navigation = Bindable(navigation)
         self.__listViewModel = State(initialValue: GitRepoListViewModel(repository: repository))
         self.__accountViewModel = State(
@@ -65,7 +68,12 @@ public struct RootView: View {
 
     /// 詳細画面。ViewModel は画面ごとに作る（似ているリポジトリへ進むと、別の ViewModel の詳細を積む）
     private func _detail(id: GitRepoID) -> some View {
-        GitRepoDetailView(viewModel: GitRepoDetailViewModel(id: id, repository: self._repository))
+        GitRepoDetailView(
+            viewModel: GitRepoDetailViewModel(id: id, repository: self._repository, toggleStar: self._toggleStar),
+            onSignInRequired: {
+                self._accountViewModel.signIn()
+            }
+        )
     }
 
     @ViewBuilder private var _detailRoot: some View {
@@ -94,7 +102,8 @@ public struct RootView: View {
             navigation: AppNavigation(),
             authRepository: authRepository,
             signIn: PreviewSignInUseCase(outcome: .signedIn),
-            signOut: LiveSignOutUseCase(authRepository: authRepository, gitRepoRepository: repository)
+            signOut: LiveSignOutUseCase(authRepository: authRepository, gitRepoRepository: repository),
+            toggleStar: LiveToggleStarUseCase(authRepository: authRepository, gitRepoRepository: repository)
         )
     }
 #endif

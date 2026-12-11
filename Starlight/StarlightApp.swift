@@ -12,7 +12,8 @@ struct StarlightApp: App {
                 navigation: self._root.navigation,
                 authRepository: self._root.authRepository,
                 signIn: self._root.signIn,
-                signOut: self._root.signOut
+                signOut: self._root.signOut,
+                toggleStar: self._root.toggleStar
             )
         }
     }

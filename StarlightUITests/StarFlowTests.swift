@@ -11,8 +11,8 @@ final class StarFlowTests: XCTestCase {
     @MainActor
     func testStarInDetailIsReflectedInList() {
         let app = XCUIApplication()
-        // 実際の API には出ず、アプリに入れた JSON を使う
-        app.launchArguments = ["-UITest"]
+        // 実際の API には出ず、アプリに入れた JSON を使う。スターの付け外しにはログインが要るので、ログインの状態で始める
+        app.launchArguments = ["-UITest", "-UITestSignedIn"]
         app.launch()
 
         // アプリに入れた JSON の id 1002「example-2/beta-ui」は stargazers_count 4300。スターの保存先は空

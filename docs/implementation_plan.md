@@ -334,9 +334,11 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 ### Step 39: ToggleStarUseCase ⚠️
 - **概要**: ログインを確かめ、未ログインなら `.unauthorized` を返す。詳細の ViewModel を、Repository を直接呼ぶ形からこのユースケースを呼ぶ形に替え、`.unauthorized` でログインのシートを出す
-- **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面
+  - トークンが無効になって `.unauthorized` が返ったときも、アラートではなくログインのシートを出す。シートはルート画面が持つので、詳細の画面は `onSignInRequired` で知らせる
+  - UI テストはスターの付け外しにログインが要るので、起動引数 `-UITestSignedIn` でダミーの認証情報を入れてログインの状態から始める（`-UITest` だけなら今までどおり未ログイン）
+- **対象ファイル**: `Sources/Domain/UseCases/ToggleStarUseCase.swift`、詳細の ViewModel と画面、`RootView.swift`、`Sources/Data/Auth/AuthFactory.swift`、`Starlight/CompositionRoot.swift`・`StarlightApp.swift`、`StarlightUITests/StarFlowTests.swift`
 - **依存**: Step 38、Step 34
-- **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新
+- **テスト**: ユースケースの単体テスト、詳細の ViewModel のテストの更新（未ログイン・トークンの失効でログインを求める）
 - **コミット**: `feat: #N スターの付け外しをユースケースに移す`
 
 ### Step 40: 段階 2 の振り返り

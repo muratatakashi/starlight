@@ -8,12 +8,15 @@ import SwiftUI
 /// 右下にスターのボタンを浮かべる。アバターをタップすると全画面表示になる（`OwnerAvatarButton`）
 struct GitRepoDetailView: View {
     @State private var _viewModel: GitRepoDetailViewModel
+    /// ログインが要るときに呼ぶ。ログインのシートはルート画面が出す
+    private let _onSignInRequired: () -> Void
     /// 本文のリポジトリ名がスクロールで隠れたか。隠れたら、ナビゲーションバーにリポジトリ名を出す
     @State private var _isTitleScrolledAway = false
     @Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 
-    init(viewModel: GitRepoDetailViewModel) {
+    init(viewModel: GitRepoDetailViewModel, onSignInRequired: @escaping () -> Void = {}) {
         self.__viewModel = State(initialValue: viewModel)
+        self._onSignInRequired = onSignInRequired
     }
 
     var body: some View {
@@ -54,6 +57,9 @@ struct GitRepoDetailView: View {
             .padding(24)
         }
         .sensoryFeedback(.impact, trigger: self._viewModel.starToggleCount)
+        .onChange(of: self._viewModel.signInRequestCount) {
+            self._onSignInRequired()
+        }
         .alert(
             Text("detail.starFailed.title", bundle: .module),
             isPresented: self._isShowingAlert,
@@ -230,7 +236,16 @@ struct GitRepoDetailView: View {
     #Preview {
         let repository = PreviewGitRepoRepository()
         NavigationStack {
-            GitRepoDetailView(viewModel: GitRepoDetailViewModel(id: GitRepoID(1), repository: repository))
+            GitRepoDetailView(
+                viewModel: GitRepoDetailViewModel(
+                    id: GitRepoID(1),
+                    repository: repository,
+                    toggleStar: LiveToggleStarUseCase(
+                        authRepository: PreviewAuthRepository(state: .signedIn(nil)),
+                        gitRepoRepository: repository
+                    )
+                )
+            )
         }
         .task {
             _ = try? await repository.search(.default)
@@ -238,9 +253,17 @@ struct GitRepoDetailView: View {
     }
 
     #Preview("見つからない") {
+        let repository = PreviewGitRepoRepository()
         NavigationStack {
             GitRepoDetailView(
-                viewModel: GitRepoDetailViewModel(id: GitRepoID(99), repository: PreviewGitRepoRepository())
+                viewModel: GitRepoDetailViewModel(
+                    id: GitRepoID(99),
+                    repository: repository,
+                    toggleStar: LiveToggleStarUseCase(
+                        authRepository: PreviewAuthRepository(),
+                        gitRepoRepository: repository
+                    )
+                )
             )
         }
     }
