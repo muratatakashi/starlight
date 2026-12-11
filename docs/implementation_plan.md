@@ -308,10 +308,10 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 ### PR 9：スターを GitHub API へ（段階 2）
 
 ### Step 36: スター状態の確認
-- **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る
-- **対象ファイル**: `Sources/Data/StarStatusChecker.swift`
+- **概要**: `StarStatusChecker`。リポジトリごとに `GET /user/starred/{owner}/{repo}`（204 / 404）。同時に投げる数を絞る。1 件の通信は `GitHubStarStatusRemoteDataSource` に分け、まとめて確かめる処理（同時数・失敗の扱い）を通信から切り離してテストする。トークンは `AuthRepository.authorized` から受け取る（更新の決まりを通す）
+- **対象ファイル**: `Sources/Data/Star/StarStatusRemoteDataSource.swift`、`Sources/Data/Star/StarStatusChecker.swift`、`Tests/DataTests/StarStatusRemoteDataSourceTests.swift`、`StarStatusCheckerTests.swift`
 - **依存**: PR 8
-- **テスト**: 204 / 404 / その他のエラー、同時数の上限
+- **テスト**: 204 / 404 / その他のエラー、同時数の上限、未ログインでは確かめない、1 件の失敗は外すだけ、401・レート制限で残りを投げない
 - **コミット**: `feat: #N スター状態の確認を追加`
 
 ### Step 37: GitHub のスターの保存先
