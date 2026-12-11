@@ -17,9 +17,9 @@ PR ごとに issue を作る（各 PR に着手するときに作成する）。
 | 5 | 一覧と検索 | `feature/repo_list_#N` | 21〜24 | 1 |
 | 6 | 詳細とスター | `feature/repo_detail_#N` | 25〜27 | 1 |
 | 7 | 画像ビューア | `feature/image_viewer_#N` | 28 | 1 |
-| 8 | ログイン | `feature/sign_in_#N` | 29〜34 | 2 |
-| 9 | スターを GitHub API へ | `feature/github_star_#N` | 35〜39 | 2 |
-| 10 | 仕上げと README | `feature/polish_#N` | 40〜42 | ― |
+| 8 | ログイン | `feature/sign_in_#N` | 29〜35 | 2 |
+| 9 | スターを GitHub API へ | `feature/github_star_#N` | 36〜40 | 2 |
+| 10 | 仕上げと README | `feature/polish_#N` | 41〜43 | ― |
 
 ### 進め方
 
