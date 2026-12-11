@@ -27,6 +27,15 @@ struct LiveGitRepoRepositoryTests {
         self._makeRepository(remote: StubSearchRemoteDataSource(remote), cache: cache, starStore: starStore)
     }
 
+    /// 検索し、検索のあとに始まるスター状態の読み込みが終わるまで待つ
+    private func _searchAndLoadStars(
+        _ repository: LiveGitRepoRepository,
+        _ query: SearchQuery = .default
+    ) async throws(AppError) {
+        _ = try await repository.search(query)
+        await repository.pendingStarStates?.value
+    }
+
     private func _ids(_ repository: LiveGitRepoRepository) -> [Int] {
         repository.gitRepos.map(\.id.rawValue)
     }
@@ -201,7 +210,7 @@ struct LiveGitRepoRepositoryTests {
         let starStore = StubStarStore()
         let data = SearchJSON.data([.init(id: 1, starCount: 10)])
         let repository = self._makeRepository(remote: [.success(data)], starStore: starStore)
-        _ = try await repository.search(.default)
+        try await self._searchAndLoadStars(repository)
 
         try await repository.setStarred(true, id: GitRepoID(1))
         #expect(repository.gitRepo(id: GitRepoID(1))?.isStarred == true)
@@ -217,12 +226,12 @@ struct LiveGitRepoRepositoryTests {
     /// 保存できなかったときは、スター状態と数を元に戻してエラーを投げること
     @Test func rollsBackWhenSaveFails() async throws {
         let starStore = StubStarStore()
-        starStore.failsOnSave = true
+        starStore.saveError = .persistence
         let repository = self._makeRepository(
             remote: [.success(SearchJSON.data([.init(id: 1, starCount: 10)]))],
             starStore: starStore
         )
-        _ = try await repository.search(.default)
+        try await self._searchAndLoadStars(repository)
 
         await #expect(throws: AppError.persistence) {
             try await repository.setStarred(true, id: GitRepoID(1))
@@ -235,10 +244,11 @@ struct LiveGitRepoRepositoryTests {
     @Test func keepsStarsAfterSearchingAgain() async throws {
         let data = SearchJSON.data([.init(id: 1, starCount: 10)])
         let repository = self._makeRepository(remote: [.success(data), .success(data)])
-        _ = try await repository.search(.default)
+        try await self._searchAndLoadStars(repository)
         try await repository.setStarred(true, id: GitRepoID(1))
 
         _ = try await repository.refresh()
+        await repository.pendingStarStates?.value
 
         #expect(repository.gitRepo(id: GitRepoID(1))?.isStarred == true)
         #expect(repository.gitRepo(id: GitRepoID(1))?.starCount == 11)
@@ -250,7 +260,7 @@ struct LiveGitRepoRepositoryTests {
         let data = SearchJSON.data([.init(id: 1, starCount: 10), .init(id: 2, starCount: 10)])
         let repository = self._makeRepository(remote: [.success(data)], starStore: starStore)
 
-        _ = try await repository.search(.default)
+        try await self._searchAndLoadStars(repository)
 
         #expect(repository.gitRepo(id: GitRepoID(1))?.isStarred == true)
         #expect(repository.gitRepo(id: GitRepoID(1))?.starCount == 11)
@@ -264,7 +274,7 @@ struct LiveGitRepoRepositoryTests {
         starStore.failsOnLoad = true
         let repository = self._makeRepository(remote: [.success(SearchJSON.data(ids: [1]))], starStore: starStore)
 
-        _ = try await repository.search(.default)
+        try await self._searchAndLoadStars(repository)
 
         #expect(repository.gitRepo(id: GitRepoID(1))?.isStarred == false)
     }

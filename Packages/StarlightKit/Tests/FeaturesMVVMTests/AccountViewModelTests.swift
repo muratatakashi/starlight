@@ -7,7 +7,10 @@ import Testing
 /// ナビゲーションバーのアカウントのボタンの ViewModel（ログインの状態、シート、ログアウト）を確かめる
 @Suite struct AccountViewModelTests {
     private func _makeViewModel(repository: StubAuthRepository) -> AccountViewModel {
-        AccountViewModel(authRepository: repository, signOut: LiveSignOutUseCase(authRepository: repository))
+        AccountViewModel(
+            authRepository: repository,
+            signOut: LiveSignOutUseCase(authRepository: repository, gitRepoRepository: StubGitRepoRepository())
+        )
     }
 
     /// ログインの状態は Repository の値をそのまま返すこと

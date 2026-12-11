@@ -19,21 +19,26 @@ struct CompositionRoot {
         let repository: any GitRepoRepository
         let auth: AuthComponents
         if arguments.contains("-UITest") {
-            repository = GitRepoRepositoryFactory.uiTest(fixture: Self._loadFixture())
             auth = AuthFactory.uiTest()
+            repository = GitRepoRepositoryFactory.uiTest(fixture: Self._loadFixture())
         } else {
-            repository = GitRepoRepositoryFactory.live()
             auth = AuthFactory.live(
                 clientID: Self._clientID(),
                 keychainService: Bundle.main.bundleIdentifier ?? "Starlight"
             )
+            // スター状態の確認と付け外しに、ログインのトークンを使う
+            repository = GitRepoRepositoryFactory.live(authRepository: auth.repository)
         }
         return CompositionRoot(
             repository: repository,
             navigation: AppNavigation(),
             authRepository: auth.repository,
-            signIn: LiveSignInUseCase(deviceFlow: auth.deviceFlow, authRepository: auth.repository),
-            signOut: LiveSignOutUseCase(authRepository: auth.repository)
+            signIn: LiveSignInUseCase(
+                deviceFlow: auth.deviceFlow,
+                authRepository: auth.repository,
+                gitRepoRepository: repository
+            ),
+            signOut: LiveSignOutUseCase(authRepository: auth.repository, gitRepoRepository: repository)
         )
     }
 

@@ -19,7 +19,7 @@ public protocol SignInUseCase: AnyObject {
     /// ログインのコードを取る
     func requestCode() async throws(AppError) -> DeviceAuthorization
 
-    /// 許可されるまでポーリングし、許可されたら認証情報を保存してログインの状態にする。
+    /// 許可されるまでポーリングし、許可されたら認証情報を保存してログインの状態にし、スター状態を読み直す。
     /// 通信の失敗（`.offline`・`.network`）では終えず、コードの期限まで続ける。それ以外のエラーは投げる。
     /// 取り消しは、呼んだ側の Task を取り消して行う
     func waitForAuthorization(_ authorization: DeviceAuthorization) async throws(AppError) -> SignInOutcome
@@ -32,17 +32,20 @@ public final class LiveSignInUseCase: SignInUseCase {
 
     private let _deviceFlow: any DeviceFlowService
     private let _authRepository: any AuthRepository
+    private let _gitRepoRepository: any GitRepoRepository
     private let _sleep: (Duration) async throws -> Void
     private let _now: () -> Date
 
     public init(
         deviceFlow: any DeviceFlowService,
         authRepository: any AuthRepository,
+        gitRepoRepository: any GitRepoRepository,
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         now: @escaping () -> Date = { Date() }
     ) {
         self._deviceFlow = deviceFlow
         self._authRepository = authRepository
+        self._gitRepoRepository = gitRepoRepository
         self._sleep = sleep
         self._now = now
     }
@@ -77,6 +80,8 @@ public final class LiveSignInUseCase: SignInUseCase {
             switch result {
             case .authorized(let credential):
                 try await self._authRepository.signIn(with: credential)
+                // ログインした人のスターを一覧に出す。読み終わるのは待たずにシートを閉じる
+                self._gitRepoRepository.reloadStarStates()
                 return .signedIn
             case .pending:
                 continue

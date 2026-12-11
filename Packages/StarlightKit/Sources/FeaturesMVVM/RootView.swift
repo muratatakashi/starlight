@@ -88,12 +88,13 @@ public struct RootView: View {
 #if DEBUG
     #Preview {
         let authRepository = PreviewAuthRepository()
+        let repository = PreviewGitRepoRepository()
         RootView(
-            repository: PreviewGitRepoRepository(),
+            repository: repository,
             navigation: AppNavigation(),
             authRepository: authRepository,
             signIn: PreviewSignInUseCase(outcome: .signedIn),
-            signOut: LiveSignOutUseCase(authRepository: authRepository)
+            signOut: LiveSignOutUseCase(authRepository: authRepository, gitRepoRepository: repository)
         )
     }
 #endif

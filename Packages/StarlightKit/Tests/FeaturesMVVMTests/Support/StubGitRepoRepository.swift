@@ -52,6 +52,19 @@ final class StubGitRepoRepository: GitRepoRepository {
     }
 
     /// 本物と同じく、スター状態と数を変える
+    func reloadStarStates() {}
+
+    /// ログアウトしたときと同じく、すべてスターなしにする
+    func clearStarStates() {
+        self.gitRepos = self.gitRepos.map { gitRepo in
+            makeGitRepo(
+                id: gitRepo.id.rawValue,
+                starCount: gitRepo.starCount - (gitRepo.isStarred ? 1 : 0),
+                isStarred: false
+            )
+        }
+    }
+
     func setStarred(_ isStarred: Bool, id: GitRepoID) async throws(AppError) {
         if let error = self.setStarredError {
             throw error

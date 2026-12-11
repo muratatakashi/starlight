@@ -21,26 +21,38 @@ final class StubSearchRemoteDataSource: SearchRemoteDataSource {
     }
 }
 
-/// メモリ上に保存する StarStore。保存と読み込みの失敗も再現できる
+/// メモリ上に保存する StarStore。保存の失敗や、読み込みの遅れも再現できる
 final class StubStarStore: StarStore {
     var saved: [GitRepoID: Bool]
-    var failsOnSave = false
+    /// nil でなければ、保存はこのエラーを投げて何も保存しない
+    var saveError: AppError?
+    /// true なら、読み込みは何も返さない（本物の保存先は、読めなければ空を返す）
     var failsOnLoad = false
+    /// 読み込みが返す前に実行を譲る回数。読み込みの途中に別の操作を割り込ませるのに使う
+    var loadYieldCount = 0
+    let isCountedInStarCount: Bool
+    /// 読み込みで渡された対象（呼ばれた順）
+    private(set) var receivedTargets: [[GitRepoID: String]] = []
+    /// 保存で渡された `owner/repo`（呼ばれた順）
+    private(set) var savedFullNames: [String] = []
 
-    init(_ saved: [GitRepoID: Bool] = [:]) {
+    init(_ saved: [GitRepoID: Bool] = [:], isCountedInStarCount: Bool = false) {
         self.saved = saved
+        self.isCountedInStarCount = isCountedInStarCount
     }
 
-    func loadAll() throws(AppError) -> [GitRepoID: Bool] {
-        if self.failsOnLoad {
-            throw .persistence
+    func loadStates(for targets: [GitRepoID: String]) async -> [GitRepoID: Bool] {
+        self.receivedTargets.append(targets)
+        for _ in 0..<self.loadYieldCount {
+            await Task.yield()
         }
-        return self.saved
+        return self.failsOnLoad ? [:] : self.saved
     }
 
-    func save(isStarred: Bool, for id: GitRepoID) throws(AppError) {
-        if self.failsOnSave {
-            throw .persistence
+    func save(isStarred: Bool, id: GitRepoID, fullName: String) async throws(AppError) {
+        self.savedFullNames.append(fullName)
+        if let error = self.saveError {
+            throw error
         }
         self.saved[id] = isStarred
     }

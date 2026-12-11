@@ -323,9 +323,13 @@ swift format lint --strict --recursive Starlight StarlightUITests Packages/Starl
 
 ### Step 38: Repository を差し替える
 - **概要**: ふだんの組み立てで、スターの保存先を `GitHubStarService` に、スター状態を `StarStatusChecker` に替える。ログアウトしたらスター状態を消す。UI テスト用は `LocalStarStore` のまま
-- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`
+  - `StarStore` を「スター状態を読む・保存する」非同期の形にし、端末版（`LocalStarStore`）と GitHub 版（`GitHubStarStore`。`StarStatusChecker` と `GitHubStarService` を組み合わせる）の 2 つが実装する。Repository はこのプロトコルだけを見る（作者と決めた案 A）
+  - 読んだスター状態が GitHub のスター数に含まれるか（`isCountedInStarCount`）で、スター数の数え方を切り替える（ADR 0006）
+  - 一覧は先に出し、スター状態は検索のあとに読んでから反映する。読み直しが終わったら、保存中でない自分の操作は捨てて保存先の状態を正とする。消去のあとに届いた古い読み込みの結果は使わない
+  - `GitRepoRepository` に `reloadStarStates()`（ログインしたとき）と `clearStarStates()`（ログアウトしたとき）を足し、`SignInUseCase`・`SignOutUseCase` から呼ぶ
+- **対象ファイル**: `Sources/Data/GitRepoRepositoryFactory.swift`、`LiveGitRepoRepository.swift`、`Sources/Data/Star/StarStore.swift`・`LocalStarStore.swift`・`GitHubStarStore.swift`、`Sources/Domain/GitRepoRepository.swift`、`Sources/Domain/UseCases/SignInUseCase.swift`・`SignOutUseCase.swift`、`Starlight/CompositionRoot.swift`、各テストと Stub
 - **依存**: Step 37
-- **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す
+- **テスト**: Repository のテストに、ログイン中のスター状態の反映とログアウトでの消去を足す。`GitHubStarStore` の単体テスト、ユースケースからの読み直し・消去の呼び出し
 - **コミット**: `feat: #N スターの保存先を GitHub API に差し替える`
 
 ### Step 39: ToggleStarUseCase ⚠️
