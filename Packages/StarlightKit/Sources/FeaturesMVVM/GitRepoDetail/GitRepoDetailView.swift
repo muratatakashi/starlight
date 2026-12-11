@@ -13,6 +13,9 @@ struct GitRepoDetailView: View {
     /// 本文のリポジトリ名がスクロールで隠れたか。隠れたら、ナビゲーションバーにリポジトリ名を出す
     @State private var _isTitleScrolledAway = false
     @Environment(\.dynamicTypeSize) private var _dynamicTypeSize
+    /// 本文の下に取る余白。スターのボタン（直径 56pt）・その外側の余白（24pt）・すき間（8pt）の合計で、
+    /// ボタンと同じく `.title2` に合わせて大きくする（大きな文字で、最後の要素がボタンに隠れないように）
+    @ScaledMetric(relativeTo: .title2) private var _bottomClearance: CGFloat = 88
 
     init(viewModel: GitRepoDetailViewModel, onSignInRequired: @escaping () -> Void = {}) {
         self.__viewModel = State(initialValue: viewModel)
@@ -44,7 +47,7 @@ struct GitRepoDetailView: View {
             }
             .padding()
             // スターのボタンに最後の要素が隠れないよう、下に余白を取る
-            .padding(.bottom, 88)
+            .padding(.bottom, self._bottomClearance)
         }
         .overlay(alignment: .bottomTrailing) {
             FloatingStarButton(isStarred: gitRepo.isStarred) {
