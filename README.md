@@ -65,7 +65,7 @@ xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'pla
 
 # Lint（どちらも 0 件で通す）
 swiftlint lint --strict
-swift format lint --strict --recursive Starlight StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
+swift format lint --strict --recursive Starlight StarlightTCA StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
 ```
 
 テストは実際のネットワークに出ません。API・保存先・Keychain・時計はプロトコルで差し替えています。CI（GitHub Actions）はすべての PR でこの 3 つを流します。
