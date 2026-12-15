@@ -40,8 +40,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: パッケージの単体テスト
         working-directory: Packages/StarlightKit
+        # TCA のマクロの許可を求めて止まらないよう、マクロの検証を飛ばす（ADR 0012）
         run: >
           xcodebuild test
+          -skipMacroValidation
           -scheme StarlightKit-Package
           -destination "$DESTINATION"
           CODE_SIGNING_ALLOWED=NO

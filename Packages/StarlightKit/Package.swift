@@ -17,9 +17,12 @@ let package = Package(
         .library(name: "Data", targets: ["Data"]),
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "FeaturesMVVM", targets: ["FeaturesMVVM"]),
+        .library(name: "FeaturesTCA", targets: ["FeaturesTCA"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0")
+        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0"),
+        // TCA 版の画面の層だけが使う（ADR 0012）
+        .package(url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.26.2"),
     ],
     targets: [
         .target(
@@ -43,6 +46,15 @@ let package = Package(
             dependencies: ["Domain", "DesignSystem"],
             swiftSettings: mainActorByDefault
         ),
+        .target(
+            name: "FeaturesTCA",
+            dependencies: [
+                "Domain",
+                "DesignSystem",
+                .product(name: "ComposableArchitecture", package: "swift-composable-architecture"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
         .testTarget(
             name: "DomainTests",
             dependencies: ["Domain"],
@@ -57,6 +69,14 @@ let package = Package(
         .testTarget(
             name: "FeaturesMVVMTests",
             dependencies: ["FeaturesMVVM"],
+            swiftSettings: mainActorByDefault
+        ),
+        .testTarget(
+            name: "FeaturesTCATests",
+            dependencies: [
+                "FeaturesTCA",
+                .product(name: "ComposableArchitecture", package: "swift-composable-architecture"),
+            ],
             swiftSettings: mainActorByDefault
         ),
     ]

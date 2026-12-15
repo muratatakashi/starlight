@@ -44,3 +44,14 @@ custom_rules:
       - string
     message: "比較は `<` / `<=` で書いてください（例: 3 < count）"
     severity: error
+  reducer_nonisolated:
+    name: "@Reducer の型は nonisolated にする"
+    # MainActor が既定のモジュールでは、付け忘れると body が Reducer の要件として拾われず、
+    # reduce と _reduce が無限に呼び合ってクラッシュする。コンパイラは警告しない（ADR 0012）
+    regex: '@Reducer(?:\([^)]*\))?\s*\n\s*(?!nonisolated\b)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "@Reducer の型には nonisolated を付けてください（例: nonisolated public struct AppFeature）"
+    severity: error

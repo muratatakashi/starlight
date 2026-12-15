@@ -79,7 +79,8 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 - クロージャで `self` をキャプチャする時は循環参照を確認し、必要なら `[weak self]` を使う
 - 識別子は英語、コメントとドキュメントは日本語
 - テストには、型ごととテストごとに「何を確かめているか」の `///` コメントを書く
-- `_` で始める規約と `<` / `<=` の規約は SwiftLint の custom_rules（`.swiftlint.yml`）で検出する。`self.` を付ける規約は Lint で検出できないのでレビューで担保する
+- TCA 版の `@Reducer` の型は `nonisolated` にする（付け忘れると、警告なしで実行時に無限に呼び合ってクラッシュする。ADR 0012）
+- `_` で始める規約・`<` / `<=` の規約・`@Reducer` の `nonisolated` は SwiftLint の custom_rules（`.swiftlint.yml`）で検出する。`self.` を付ける規約は Lint で検出できないのでレビューで担保する
 
 ## テスト
 
@@ -92,7 +93,8 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 
 ```bash
 # パッケージの単体テスト（パッケージのディレクトリで実行する。StarlightKit-Package スキームはそこでしか出ない）
-cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+# TCA のマクロの許可を求めて止まらないよう、-skipMacroValidation を付ける（ADR 0012）
+cd Packages/StarlightKit && xcodebuild test -skipMacroValidation -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
 # アプリのビルドと UI テスト
 xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
