@@ -30,7 +30,7 @@ jobs:
       - name: swift-format
         run: >
           swift format lint --strict --recursive
-          Starlight StarlightUITests
+          Starlight StarlightTCA StarlightUITests
           Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
 
   package-tests:
@@ -40,8 +40,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: パッケージの単体テスト
         working-directory: Packages/StarlightKit
+        # TCA のマクロの許可を求めて止まらないよう、マクロの検証を飛ばす（ADR 0012）
         run: >
           xcodebuild test
+          -skipMacroValidation
           -scheme StarlightKit-Package
           -destination "$DESTINATION"
           CODE_SIGNING_ALLOWED=NO
@@ -69,5 +71,21 @@ jobs:
           xcodebuild test
           -project Starlight.xcodeproj
           -scheme Starlight
+          -destination "$DESTINATION"
+          CODE_SIGNING_ALLOWED=NO
+
+  # TCA 版のアプリ（ADR 0012）。UI テストは画面ができる Step 59 まではビルドだけ確かめる
+  app-tca-build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: TCA 版のアプリと UI テストのビルド
+        # TCA のマクロの許可を求めて止まらないよう、マクロの検証を飛ばす
+        run: >
+          xcodebuild build-for-testing
+          -skipMacroValidation
+          -project Starlight.xcodeproj
+          -scheme StarlightTCA
           -destination "$DESTINATION"
           CODE_SIGNING_ALLOWED=NO

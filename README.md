@@ -21,7 +21,7 @@ GitHub のリポジトリを検索して、スターを付けたり外したり�
 ### 必要なもの
 
 - Xcode 27.2 以上、iOS 27.0 以上のシミュレータ（iPhone 17 で確認しています）
-- 実行時の依存は Kingfisher だけです（Swift Package Manager で自動で取得されます）
+- 実行時の依存は Kingfisher と、TCA 版の画面の層だけが使う TCA（swift-composable-architecture）です（Swift Package Manager で自動で取得されます）
 
 ### シミュレータで動かす
 
@@ -58,14 +58,14 @@ client secret は生成も保存もしないでください。アプリはトー
 
 ```bash
 # パッケージの単体テスト（パッケージのディレクトリで実行する）
-cd Packages/StarlightKit && xcodebuild test -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+cd Packages/StarlightKit && xcodebuild test -skipMacroValidation -scheme StarlightKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
 # アプリのビルドと UI テスト（スターが一覧に反映されること、アクセシビリティの監査）
 xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
 # Lint（どちらも 0 件で通す）
 swiftlint lint --strict
-swift format lint --strict --recursive Starlight StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
+swift format lint --strict --recursive Starlight StarlightTCA StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
 ```
 
 テストは実際のネットワークに出ません。API・保存先・Keychain・時計はプロトコルで差し替えています。CI（GitHub Actions）はすべての PR でこの 3 つを流します。

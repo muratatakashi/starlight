@@ -407,7 +407,7 @@ TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca
 - **コミット**: `chore: #N TCA 版のアプリと UI テストのターゲットを作る`
 
 ### Step 47: CI に TCA 版を足す
-- **概要**: CI のワークフローに、TCA 版のアプリのビルドと UI テストを足す。Step 45 で要ると分かった場合は `-skipMacroValidation` を付ける。Lint と format の対象に `StarlightTCA` を足す
+- **概要**: CI のワークフローに、TCA 版のアプリのビルドを足す（`build-for-testing`。UI テストは画面ができる Step 59 で `test` に切り替える）。`-skipMacroValidation` を付ける。Lint と format の対象に `StarlightTCA` を足す
 - **対象ファイル**: `.github/workflows/ci.yml`、`.swiftlint.yml`、`CLAUDE.md`
 - **依存**: Step 46
 - **テスト**: PR の CI が通る
@@ -501,8 +501,8 @@ TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca
 - **コミット**: `feat: #N TCA 版の詳細の画面`
 
 ### Step 59: UI テスト
-- **概要**: 共有した `StarFlowTests`・`AccessibilityAuditTests` を `StarlightTCA` で通す。識別子が足りなければ TCA 版の画面に足す
-- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/`、必要なら `StarlightUITests/`
+- **概要**: 共有した `StarFlowTests`・`AccessibilityAuditTests` を `StarlightTCA` で通す。識別子が足りなければ TCA 版の画面に足す。CI の TCA 版のジョブを `build-for-testing` から `test` に切り替える
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/`、`.github/workflows/ci.yml`、`CLAUDE.md`、必要なら `StarlightUITests/`
 - **依存**: Step 58
 - **テスト**: 2 つのアプリの UI テストがどちらも通る
 - **コミット**: `test: #N TCA 版で UI テストを通す`
