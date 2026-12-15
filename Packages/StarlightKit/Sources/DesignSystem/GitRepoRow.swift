@@ -1,11 +1,10 @@
-import DesignSystem
 import SwiftUI
 
 /// 一覧の 1 行。オーナーのアバター・リポジトリ名・スター数を出す（スターは表示だけ）
 ///
 /// `GitRepo` を丸ごと受け取らず、表示に必要な値だけを受け取って `Equatable` にする。
 /// 呼び出し側で `.equatable()` を付けると、値が変わった行だけが描き直される
-struct GitRepoRow: View, Equatable {
+public struct GitRepoRow: View, Equatable {
     private let _fullName: String
     private let _avatarURL: URL?
     private let _starCount: Int
@@ -15,21 +14,21 @@ struct GitRepoRow: View, Equatable {
     @ScaledMetric(relativeTo: .headline) private var _avatarDiameter: CGFloat = 40
     @Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 
-    init(fullName: String, avatarURL: URL?, starCount: Int, isStarred: Bool) {
+    public init(fullName: String, avatarURL: URL?, starCount: Int, isStarred: Bool) {
         self._fullName = fullName
         self._avatarURL = avatarURL
         self._starCount = starCount
         self._isStarred = isStarred
     }
 
-    static func == (lhs: GitRepoRow, rhs: GitRepoRow) -> Bool {
+    public static func == (lhs: GitRepoRow, rhs: GitRepoRow) -> Bool {
         lhs._fullName == rhs._fullName
             && lhs._avatarURL == rhs._avatarURL
             && lhs._starCount == rhs._starCount
             && lhs._isStarred == rhs._isStarred
     }
 
-    var body: some View {
+    public var body: some View {
         // アクセシビリティサイズの文字では、アバターを上・文字を下の縦並びにして、名前の幅を確保する
         let layout =
             self._dynamicTypeSize.isAccessibilitySize

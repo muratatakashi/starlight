@@ -1,10 +1,9 @@
-import DesignSystem
 import SwiftUI
 
 /// 詳細に出すオーナーのアバター（円形）。タップすると、アバターが元の位置から広がって全画面表示になる（`ZoomableImageViewer`）
 ///
 /// 全画面表示の状態（開いているか、元の位置、縦横比）はこの部品の中だけで使うので、ViewModel には持たせず、ここに閉じる
-struct OwnerAvatarButton: View {
+public struct OwnerAvatarButton: View {
     private let _url: URL?
     private let _login: String
 
@@ -17,12 +16,12 @@ struct OwnerAvatarButton: View {
     /// アバターの直径。タップして開くので、押しやすい 44pt を下限にし、Dynamic Type に合わせて大きくする
     @ScaledMetric(relativeTo: .headline) private var _diameter: CGFloat = 44
 
-    init(url: URL?, login: String) {
+    public init(url: URL?, login: String) {
         self._url = url
         self._login = login
     }
 
-    var body: some View {
+    public var body: some View {
         // 読み込み中と読み込みに失敗したときは、全画面表示を開かない（拡大して見るものがない）。
         // ボタンを付け外しすると画像が作り直されて読み込み直すので、ボタンは残したまま、タップと読み上げだけを切り替える
         let canOpenViewer = self._aspectRatio != nil
