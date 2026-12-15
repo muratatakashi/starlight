@@ -99,13 +99,17 @@ cd Packages/StarlightKit && xcodebuild test -skipMacroValidation -scheme Starlig
 # アプリのビルドと UI テスト
 xcodebuild test -project Starlight.xcodeproj -scheme Starlight -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
 
+# TCA 版のアプリのビルド（UI テストは Step 59 で通すまで、ビルドだけ確かめる）
+xcodebuild build-for-testing -skipMacroValidation -project Starlight.xcodeproj -scheme StarlightTCA -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+
 # Lint（どちらも 0 件で通す）
 swiftlint lint --strict
 swift format lint --strict --recursive Starlight StarlightUITests Packages/StarlightKit/Package.swift Packages/StarlightKit/Sources Packages/StarlightKit/Tests
 ```
 
 - `project.xcproj` は Xcode 27 の JSON 形式。パッケージの製品をアプリにリンクするには、ターゲットの `package-product-members` に `{ "package": "StarlightKit", "product-name": "<製品名>", "build-phase": { "build-phase": "frameworks" } }` を足す
-- ターゲット間の依存は `{ "kind": "localTarget", "target": "<ターゲット名>" }`。スキームは自動生成だとテストが入らないので、共有スキーム `xcshareddata/xcschemes/Starlight.xcscheme` で UI テストを指定している（`BlueprintIdentifier` はターゲットの `id`）
+- ターゲット間の依存は `{ "kind": "localTarget", "target": "<ターゲット名>" }`。スキームは自動生成だとテストが入らないので、共有スキーム `xcshareddata/xcschemes/Starlight.xcscheme`・`StarlightTCA.xcscheme` で UI テストを指定している（`BlueprintIdentifier` はターゲットの `id`）
+- UI テストのソース（`StarlightUITests/`）は、`StarlightUITests` と `StarlightTCAUITests` の両方のターゲットに入れている（フォルダの `target-membership`）。2 つの版で同じテストを動かすため、アクセシビリティの識別子はそろえる
 - 構成を xcconfig の上に載せるには、`configurations` の要素を `{ "name": "Debug", "file": { "anchor": "Config", "relative-path": "Starlight.xcconfig" } }` にする（`anchor` は `files` にある `Config` フォルダ）。client ID は `Config/Starlight.xcconfig` の `GITHUB_CLIENT_ID` → `Starlight-Info.plist` の `GitHubClientID` で読む。チーム ID などは git に入れない `Config/Local.xcconfig` に書く
 - ビルドや Xcode を開いたときに `project.xcproj` が書き換わることがある。意図しない書き換えはコミットしない
 
