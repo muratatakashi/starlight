@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "ja",
   "strings": {
+    "banner.retrying": {
+      "comment": "バナーで再読み込みしている間の、ボタンの読み上げ",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み中"
+          }
+        }
+      }
+    },
+    "common.retry": {
+      "comment": "リトライボタン",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み"
+          }
+        }
+      }
+    },
+    "detail.avatar.accessibilityHint": {
+      "comment": "アバターの読み上げのヒント。タップすると全画面表示になる",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全画面で表示します"
+          }
+        }
+      }
+    },
+    "detail.avatar.accessibilityLabel %@": {
+      "comment": "アバターの読み上げ。%@ はオーナーの名前",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のアバター"
+          }
+        }
+      }
+    },
     "star.badge.accessibilityLabel %@": {
       "comment": "スター数の読み上げ。%@ は桁区切りした件数",
       "localizations": {
