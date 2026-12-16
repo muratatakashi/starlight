@@ -470,8 +470,8 @@ TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca
 - **コミット**: `feat: #N TCA 版の一覧の画面`
 
 ### Step 54: アプリの Reducer と遷移 ⚠️
-- **概要**: `AppFeature` と `RootView`（TCA 版）。`NavigationSplitView` と、詳細カラムの `StackState`。起動時のログインの復元。詳細はまだ仮の画面
-- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/App/`、`StarlightTCA/StarlightTCAApp.swift`
+- **概要**: `AppFeature` と `RootView`（TCA 版）。`NavigationSplitView` と、詳細カラムの `StackState`。起動時のログインの復元。詳細はまだ仮の画面（id だけを持つ `GitRepoDetailFeature`）。本物の依存は App ターゲットで `liveValue` として定義する（ADR 0017。作業中に決めた）
+- **対象ファイル**: `Packages/StarlightKit/Sources/FeaturesTCA/App/`、`Packages/StarlightKit/Sources/FeaturesTCA/GitRepoDetail/`、`Packages/StarlightKit/Sources/FeaturesTCA/Exports.swift`、`Packages/StarlightKit/Package.swift`、`StarlightTCA/`、`docs/adr/0017-tca-live-values-in-app.md`、`docs/design.md`、`CLAUDE.md`
 - **依存**: Step 51、Step 53
 - **テスト**: `AppFeature` の `TestStore` のテスト。iPhone と iPad のシミュレータで一覧から仮の詳細へ移れる
 - **コミット**: `feat: #N TCA 版のアプリの組み立てと遷移`

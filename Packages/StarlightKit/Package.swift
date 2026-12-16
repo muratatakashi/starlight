@@ -23,6 +23,8 @@ let package = Package(
         .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0"),
         // TCA 版の画面の層だけが使う（ADR 0012）
         .package(url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.26.2"),
+        // FeaturesTCA が App ターゲットに再公開する（App で liveValue を定義するため。ADR 0017）
+        .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.17.2"),
     ],
     targets: [
         .target(
@@ -52,6 +54,7 @@ let package = Package(
                 "Domain",
                 "DesignSystem",
                 .product(name: "ComposableArchitecture", package: "swift-composable-architecture"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
             ],
             swiftSettings: mainActorByDefault
         ),

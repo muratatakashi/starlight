@@ -5,15 +5,14 @@ import Foundation
 
 /// TCA 版の依存を組み立てる場所。どの実装を使うかは、ここだけで決める
 ///
-/// MVVM 版の CompositionRoot と同じ `Data` の実装を作り、依存クライアントに包む（ADR 0013）。
+/// MVVM 版の CompositionRoot と同じ `Data` の実装を作り、MainActor の箱に入れる（ADR 0013）。
+/// 箱は `LiveDependencies.shared` として、依存クライアントの `liveValue` から使う（ADR 0017）。
 /// 一覧と詳細には同じ Repository を渡す。スター状態を 1 か所で持つため（Single Source of Truth、ADR 0002）
-struct CompositionRoot {
-    let clients: LiveClients
-
+enum CompositionRoot {
     /// 起動引数 `-UITest` があれば、アプリに入れた JSON を返し、スターをメモリ上だけに保存する。
     /// ログインもネットワークと Keychain に出ず、ログインしていない状態から始める。
     /// `-UITestSignedIn` もあれば、ダミーの認証情報でログインの状態から始める。MVVM 版と同じ扱い
-    static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> CompositionRoot {
+    static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> LiveDependencies {
         let repository: any GitRepoRepository
         let auth: AuthComponents
         if arguments.contains("-UITest") {
@@ -27,7 +26,7 @@ struct CompositionRoot {
             // スター状態の確認と付け外しに、ログインのトークンを使う
             repository = GitRepoRepositoryFactory.live(authRepository: auth.repository)
         }
-        let dependencies = LiveDependencies(
+        return LiveDependencies(
             gitRepoRepository: repository,
             authRepository: auth.repository,
             signIn: LiveSignInUseCase(
@@ -38,7 +37,6 @@ struct CompositionRoot {
             signOut: LiveSignOutUseCase(authRepository: auth.repository, gitRepoRepository: repository),
             toggleStar: LiveToggleStarUseCase(authRepository: auth.repository, gitRepoRepository: repository)
         )
-        return CompositionRoot(clients: LiveClients(dependencies: dependencies))
     }
 
     /// Info.plist の `GitHubClientID`（`Config/Starlight.xcconfig` の `GITHUB_CLIENT_ID`）を読む

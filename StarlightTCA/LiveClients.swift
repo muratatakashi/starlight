@@ -2,44 +2,50 @@ import Domain
 import FeaturesTCA
 import Observation
 
-/// TCA 版の Reducer に渡す依存クライアントの本物の値（ADR 0013）
-///
-/// `Data` の Repository とユースケースを MainActor の箱（`LiveDependencies`）に入れ、クライアントのクロージャから箱越しに呼ぶ。
-/// 値の変化は `Observations` で受けて `AsyncStream` に流す
-struct LiveClients {
-    let gitRepo: GitRepoClient
-    let auth: AuthClient
-    let signIn: SignInClient
-    let signOut: SignOutClient
-    let toggleStar: ToggleStarClient
+// TCA 版の Reducer が使う依存クライアントの本物の値（ADR 0013、ADR 0017）
+//
+// クライアントは `FeaturesTCA` で `TestDependencyKey` に準拠している（テスト用とプレビュー用の値を持つ）。
+// ここで `DependencyKey` に準拠させて `liveValue` を足すと、アプリを動かしたときの `@Dependency` がこの値になる。
+// クロージャは、MainActor の箱（`LiveDependencies.shared`）を `await` で呼ぶ
 
-    init(dependencies: LiveDependencies) {
-        self.gitRepo = GitRepoClient(
-            search: { query async throws(AppError) in try await dependencies.search(query) },
-            refresh: { () async throws(AppError) in try await dependencies.refresh() },
-            gitRepo: { id in await dependencies.gitRepo(id: id) },
-            reloadStarStates: { await dependencies.reloadStarStates() },
-            gitRepos: { await dependencies.gitReposStream() }
-        )
-        self.auth = AuthClient(
-            state: { await dependencies.authStateStream() },
-            restore: { await dependencies.restore() }
-        )
-        self.signIn = SignInClient(
-            requestCode: { () async throws(AppError) in try await dependencies.requestCode() },
-            waitForAuthorization: { authorization async throws(AppError) in
-                try await dependencies.waitForAuthorization(authorization)
-            }
-        )
-        self.signOut = SignOutClient(
-            signOut: { () async throws(AppError) in try await dependencies.signOut() }
-        )
-        self.toggleStar = ToggleStarClient(
-            setStarred: { isStarred, id async throws(AppError) in
-                try await dependencies.setStarred(isStarred, id: id)
-            }
-        )
-    }
+nonisolated extension GitRepoClient: @retroactive DependencyKey {
+    public static let liveValue = Self(
+        search: { query async throws(AppError) in try await LiveDependencies.shared.search(query) },
+        refresh: { () async throws(AppError) in try await LiveDependencies.shared.refresh() },
+        gitRepo: { id in await LiveDependencies.shared.gitRepo(id: id) },
+        reloadStarStates: { await LiveDependencies.shared.reloadStarStates() },
+        gitRepos: { await LiveDependencies.shared.gitReposStream() }
+    )
+}
+
+nonisolated extension AuthClient: @retroactive DependencyKey {
+    public static let liveValue = Self(
+        state: { await LiveDependencies.shared.authStateStream() },
+        restore: { await LiveDependencies.shared.restore() }
+    )
+}
+
+nonisolated extension SignInClient: @retroactive DependencyKey {
+    public static let liveValue = Self(
+        requestCode: { () async throws(AppError) in try await LiveDependencies.shared.requestCode() },
+        waitForAuthorization: { authorization async throws(AppError) in
+            try await LiveDependencies.shared.waitForAuthorization(authorization)
+        }
+    )
+}
+
+nonisolated extension SignOutClient: @retroactive DependencyKey {
+    public static let liveValue = Self(
+        signOut: { () async throws(AppError) in try await LiveDependencies.shared.signOut() }
+    )
+}
+
+nonisolated extension ToggleStarClient: @retroactive DependencyKey {
+    public static let liveValue = Self(
+        setStarred: { isStarred, id async throws(AppError) in
+            try await LiveDependencies.shared.setStarred(isStarred, id: id)
+        }
+    )
 }
 
 /// `Data` の Repository とユースケースを入れておく MainActor の箱
@@ -47,6 +53,10 @@ struct LiveClients {
 /// Repository とユースケースのプロトコルは MainActor のクラス向けで、`Sendable` ではない。
 /// MainActor のクラスに入れると箱は `Sendable` になり、クライアントの `@Sendable` なクロージャから使える
 final class LiveDependencies {
+    /// 本物の依存。最初にクライアントが呼ばれたときに、CompositionRoot で組み立てる。
+    /// 5 つのクライアントが同じ箱を使うので、一覧と詳細とログインが同じ Repository を見る（ADR 0002）
+    static let shared = CompositionRoot.make()
+
     private let _gitRepoRepository: any GitRepoRepository
     private let _authRepository: any AuthRepository
     private let _signIn: any SignInUseCase
