@@ -3,16 +3,25 @@ import Domain
 import SwiftUI
 
 /// リポジトリ一覧の画面。API が返した順のまま表示し、選んだリポジトリの id を `selection` に入れる
-struct GitRepoListView: View {
-    @Bindable private var _viewModel: GitRepoListViewModel
+///
+/// ViewModel は画面が自分の `@State` で持つ。`RootView` の `body` が評価されるたびに作り直されても、最初に作ったものが残る
+public struct GitRepoListView: View {
+    @State private var _viewModel: GitRepoListViewModel
     @Binding private var _selection: GitRepoID?
 
+    /// - Parameters:
+    ///   - dependencies: 一覧が使う依存
+    ///   - selection: 選んだリポジトリの id
+    public init(dependencies: GitRepoListDependencies, selection: Binding<GitRepoID?>) {
+        self.init(viewModel: dependencies.makeViewModel(), selection: selection)
+    }
+
     init(viewModel: GitRepoListViewModel, selection: Binding<GitRepoID?>) {
-        self.__viewModel = Bindable(viewModel)
+        self.__viewModel = State(initialValue: viewModel)
         self.__selection = selection
     }
 
-    var body: some View {
+    public var body: some View {
         self._content
             .navigationTitle(Text("list.title", bundle: .module))
             .searchable(text: self.$_viewModel.searchText, prompt: Text("list.search.prompt", bundle: .module))

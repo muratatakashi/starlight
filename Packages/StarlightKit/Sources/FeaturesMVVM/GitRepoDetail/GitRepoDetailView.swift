@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// 上から、オーナー（アバターと名前）、リポジトリ名とスター数、言語とフォーク数、トピック、説明、似ているリポジトリ。
 /// 右下にスターのボタンを浮かべる。アバターをタップすると全画面表示になる（`OwnerAvatarButton`）
-struct GitRepoDetailView: View {
+public struct GitRepoDetailView: View {
     @State private var _viewModel: GitRepoDetailViewModel
     /// ログインが要るときに呼ぶ。ログインのシートはルート画面が出す
     private let _onSignInRequired: () -> Void
@@ -17,12 +17,20 @@ struct GitRepoDetailView: View {
     /// ボタンと同じく `.title2` に合わせて大きくする（大きな文字で、最後の要素がボタンに隠れないように）
     @ScaledMetric(relativeTo: .title2) private var _bottomClearance: CGFloat = 88
 
+    /// - Parameters:
+    ///   - id: 出すリポジトリの id
+    ///   - dependencies: 詳細が使う依存
+    ///   - onSignInRequired: スターにログインが要るときに呼ぶ
+    public init(id: GitRepoID, dependencies: GitRepoDetailDependencies, onSignInRequired: @escaping () -> Void) {
+        self.init(viewModel: dependencies.makeViewModel(id: id), onSignInRequired: onSignInRequired)
+    }
+
     init(viewModel: GitRepoDetailViewModel, onSignInRequired: @escaping () -> Void = {}) {
         self.__viewModel = State(initialValue: viewModel)
         self._onSignInRequired = onSignInRequired
     }
 
-    var body: some View {
+    public var body: some View {
         if let gitRepo = self._viewModel.gitRepo {
             self._content(gitRepo)
         } else {

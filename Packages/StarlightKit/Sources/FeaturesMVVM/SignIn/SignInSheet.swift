@@ -5,17 +5,18 @@ import UIKit
 /// ログインのシート。コードを見せ、使う人がブラウザで入力して許可するのを待つ（Device Flow、ADR 0005）
 ///
 /// シートを閉じると `.task` が取り消され、ポーリングも止まる
-struct SignInSheet: View {
+public struct SignInSheet: View {
     @State private var _viewModel: SignInViewModel
     @State private var _copyCount = 0
     @Environment(\.dismiss) private var _dismiss
     @Environment(\.openURL) private var _openURL
 
-    init(signIn: any SignInUseCase) {
-        self.__viewModel = State(initialValue: SignInViewModel(signIn: signIn))
+    /// - Parameter dependencies: ログインのシートが使う依存
+    public init(dependencies: SignInDependencies) {
+        self.__viewModel = State(initialValue: dependencies.makeViewModel())
     }
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             self._content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -149,14 +150,14 @@ struct SignInSheet: View {
 
 #if DEBUG
     #Preview("コードを見せて待つ") {
-        SignInSheet(signIn: PreviewSignInUseCase(outcome: nil))
+        SignInSheet(dependencies: SignInDependencies(signIn: PreviewSignInUseCase(outcome: nil)))
     }
 
     #Preview("期限切れ") {
-        SignInSheet(signIn: PreviewSignInUseCase(outcome: .expired))
+        SignInSheet(dependencies: SignInDependencies(signIn: PreviewSignInUseCase(outcome: .expired)))
     }
 
     #Preview("拒否") {
-        SignInSheet(signIn: PreviewSignInUseCase(outcome: .denied))
+        SignInSheet(dependencies: SignInDependencies(signIn: PreviewSignInUseCase(outcome: .denied)))
     }
 #endif

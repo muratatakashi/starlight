@@ -6,34 +6,23 @@ import SwiftUI
 /// - iPhone（compact）では畳まれて、一覧 → 詳細 → 似ているリポジトリの詳細と画面を積む
 /// - iPad では一覧と詳細が並ぶ。詳細カラムは `NavigationStack` で、似ているリポジトリをその中に積む
 public struct RootView: View {
-    private let _repository: any GitRepoRepository
-    private let _signIn: any SignInUseCase
-    private let _toggleStar: any ToggleStarUseCase
+    private let _factory: any ScreenFactory
     @Bindable private var _navigation: AppNavigation
-    @State private var _listViewModel: GitRepoListViewModel
+    /// ログインの状態。一覧のツールバー・ログインのシート・詳細のスターをまたいで使うので、ルート画面が持つ
     @State private var _accountViewModel: AccountViewModel
 
-    public init(
-        repository: any GitRepoRepository,
-        navigation: AppNavigation,
-        authRepository: any AuthRepository,
-        signIn: any SignInUseCase,
-        signOut: any SignOutUseCase,
-        toggleStar: any ToggleStarUseCase
-    ) {
-        self._repository = repository
-        self._signIn = signIn
-        self._toggleStar = toggleStar
+    /// - Parameters:
+    ///   - factory: 一覧・詳細・ログインのシートを作る。依存はここからだけ受け取る（ADR 0015）
+    ///   - navigation: 選んだリポジトリと、詳細カラムに積んだリポジトリ
+    public init(factory: any ScreenFactory, navigation: AppNavigation) {
+        self._factory = factory
         self.__navigation = Bindable(navigation)
-        self.__listViewModel = State(initialValue: GitRepoListViewModel(repository: repository))
-        self.__accountViewModel = State(
-            initialValue: AccountViewModel(authRepository: authRepository, signOut: signOut)
-        )
+        self.__accountViewModel = State(initialValue: factory.account.makeViewModel())
     }
 
     public var body: some View {
         NavigationSplitView {
-            GitRepoListView(viewModel: self._listViewModel, selection: self.$_navigation.selectedID)
+            self._factory.makeList(selection: self.$_navigation.selectedID)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         AccountButton(viewModel: self._accountViewModel)
@@ -51,7 +40,7 @@ public struct RootView: View {
             await self._accountViewModel.restore()
         }
         .sheet(isPresented: self.$_accountViewModel.isPresentingSignIn) {
-            SignInSheet(signIn: self._signIn)
+            self._factory.makeSignInSheet()
         }
         .alert(
             Text("account.signOutFailed.title", bundle: .module),
@@ -68,12 +57,9 @@ public struct RootView: View {
 
     /// 詳細画面。ViewModel は画面ごとに作る（似ているリポジトリへ進むと、別の ViewModel の詳細を積む）
     private func _detail(id: GitRepoID) -> some View {
-        GitRepoDetailView(
-            viewModel: GitRepoDetailViewModel(id: id, repository: self._repository, toggleStar: self._toggleStar),
-            onSignInRequired: {
-                self._accountViewModel.signIn()
-            }
-        )
+        self._factory.makeDetail(id: id) {
+            self._accountViewModel.signIn()
+        }
     }
 
     @ViewBuilder private var _detailRoot: some View {
@@ -95,15 +81,6 @@ public struct RootView: View {
 
 #if DEBUG
     #Preview {
-        let authRepository = PreviewAuthRepository()
-        let repository = PreviewGitRepoRepository()
-        RootView(
-            repository: repository,
-            navigation: AppNavigation(),
-            authRepository: authRepository,
-            signIn: PreviewSignInUseCase(outcome: .signedIn),
-            signOut: LiveSignOutUseCase(authRepository: authRepository, gitRepoRepository: repository),
-            toggleStar: LiveToggleStarUseCase(authRepository: authRepository, gitRepoRepository: repository)
-        )
+        RootView(factory: PreviewScreenFactory(), navigation: AppNavigation())
     }
 #endif
