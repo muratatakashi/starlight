@@ -2,16 +2,37 @@ import Data
 import Domain
 import FeaturesMVVM
 import Foundation
+import SwiftUI
 
 /// アプリの依存を組み立てる場所。どの実装を使うかは、ここだけで決める
+///
+/// 画面の Factory（`ScreenFactory`）も兼ね、画面ごとの依存を組み立てて画面を返す（ADR 0015）。
+/// 一覧と詳細には同じ Repository を渡す。スター状態を 1 か所で持つため（Single Source of Truth、ADR 0002）
 @MainActor
 struct CompositionRoot {
-    let repository: any GitRepoRepository
     let navigation: AppNavigation
-    let authRepository: any AuthRepository
-    let signIn: any SignInUseCase
-    let signOut: any SignOutUseCase
-    let toggleStar: any ToggleStarUseCase
+    // ここから下は、外からは画面（`ScreenFactory`）越しにだけ使う
+    private let _gitRepoRepository: any GitRepoRepository
+    private let _authRepository: any AuthRepository
+    private let _signIn: any SignInUseCase
+    private let _signOut: any SignOutUseCase
+    private let _toggleStar: any ToggleStarUseCase
+
+    private init(
+        navigation: AppNavigation,
+        gitRepoRepository: any GitRepoRepository,
+        authRepository: any AuthRepository,
+        signIn: any SignInUseCase,
+        signOut: any SignOutUseCase,
+        toggleStar: any ToggleStarUseCase
+    ) {
+        self.navigation = navigation
+        self._gitRepoRepository = gitRepoRepository
+        self._authRepository = authRepository
+        self._signIn = signIn
+        self._signOut = signOut
+        self._toggleStar = toggleStar
+    }
 
     /// 起動引数 `-UITest` があれば、アプリに入れた JSON を返し、スターをメモリ上だけに保存する。
     /// ログインもネットワークと Keychain に出ず、ログインしていない状態から始める。
@@ -32,8 +53,8 @@ struct CompositionRoot {
             repository = GitRepoRepositoryFactory.live(authRepository: auth.repository)
         }
         return CompositionRoot(
-            repository: repository,
             navigation: AppNavigation(),
+            gitRepoRepository: repository,
             authRepository: auth.repository,
             signIn: LiveSignInUseCase(
                 deviceFlow: auth.deviceFlow,
@@ -64,5 +85,33 @@ struct CompositionRoot {
             preconditionFailure("UI テスト用の search.json がアプリに入っていません")
         }
         return data
+    }
+}
+
+extension CompositionRoot: ScreenFactory {
+    var account: AccountDependencies {
+        AccountDependencies(authRepository: self._authRepository, signOut: self._signOut)
+    }
+
+    func makeList(selection: Binding<GitRepoID?>) -> GitRepoListView {
+        GitRepoListView(
+            dependencies: GitRepoListDependencies(gitRepoRepository: self._gitRepoRepository),
+            selection: selection
+        )
+    }
+
+    func makeDetail(id: GitRepoID, onSignInRequired: @escaping () -> Void) -> GitRepoDetailView {
+        GitRepoDetailView(
+            id: id,
+            dependencies: GitRepoDetailDependencies(
+                gitRepoRepository: self._gitRepoRepository,
+                toggleStar: self._toggleStar
+            ),
+            onSignInRequired: onSignInRequired
+        )
+    }
+
+    func makeSignInSheet() -> SignInSheet {
+        SignInSheet(dependencies: SignInDependencies(signIn: self._signIn))
     }
 }

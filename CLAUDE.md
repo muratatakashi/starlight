@@ -15,7 +15,7 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 - SwiftUI + Observation（`@Observable`）。Swift 6 言語モード、デフォルト分離は MainActor
 - iOS 27.0 以上。iPhone と iPad（`NavigationSplitView`）。Mac / visionOS は対象外
 - 実行時依存は Kingfisher と TCA（`swift-composable-architecture`）のみ。TCA に依存してよいのは `FeaturesTCA` と `FeaturesTCATests` だけ（ADR 0012）。開発用に SwiftLint / swift-format
-- 依存注入はイニシャライザ注入。組み立ては App ターゲットの CompositionRoot に集約する。TCA 版は、CompositionRoot で組み立てた依存クライアントを `@Dependency` で渡す（ADR 0013）
+- 依存注入はイニシャライザ注入。組み立ては App ターゲットの CompositionRoot に集約する。MVVM 版は画面ごとの依存（`〜Dependencies`）にまとめ、画面は CompositionRoot が `ScreenFactory` として作る（ADR 0015）。TCA 版は、CompositionRoot で組み立てた依存クライアントを `@Dependency` で渡す（ADR 0013）
 - データは GitHub REST API
 
 ## モジュール構成
