@@ -202,6 +202,7 @@ sequenceDiagram
 | [0014](adr/0014-shared-views-in-design-system.md) | 画面の層にあった共通の見た目を DesignSystem に移す |
 | [0015](adr/0015-screen-factory.md) | MVVM 版の依存を画面ごとにまとめ、画面は ScreenFactory で作る |
 | [0016](adr/0016-nonisolated-domain-values.md) | Domain の値の型を nonisolated にする |
+| [0017](adr/0017-tca-live-values-in-app.md) | TCA 版の本物の依存は、App ターゲットで `liveValue` として定義する |
 
 ## 11. 未決のこと
 
@@ -218,7 +219,7 @@ MVVM 版と同じ機能を、The Composable Architecture（TCA）で作る。`Do
 | --- | --- | --- | --- |
 | `FeaturesTCA` | パッケージのモジュール | Reducer・View・依存クライアント・`AppError` の文言 | `Domain`、`DesignSystem`、TCA |
 | `FeaturesTCATests` | パッケージのテスト | `TestStore` での Reducer のテスト | `FeaturesTCA` |
-| `StarlightTCA` | アプリ | CompositionRoot（`Data` の実装を依存クライアントに包んで Store に渡す） | `FeaturesTCA`、`Data` |
+| `StarlightTCA` | アプリ | 依存クライアントの `liveValue`（`Data` の実装を MainActor の箱に入れて包む。ADR 0017） | `FeaturesTCA`、`Data` |
 | `StarlightTCAUITests` | UI テスト | MVVM 版と同じテスト（ソースを 2 つの UI テストのターゲットで共有する） | ― |
 
 - TCA は `swift-composable-architecture` の 1.26.2 以上。`FeaturesTCA` と `FeaturesTCATests` だけが依存する

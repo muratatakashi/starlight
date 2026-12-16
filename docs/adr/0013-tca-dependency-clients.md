@@ -16,7 +16,7 @@ TCA では、画面の状態は Reducer の `State`（値型）が持ち、外�
   - `GitRepoClient`：`search`・`refresh`・`gitRepo(id:)`・`reloadStarStates` と、`gitRepos`（Repository の `gitRepos` が変わるたびに値を流す `AsyncStream`）
   - `AuthClient`：`state`（変わるたびに流す `AsyncStream`）・`restore`
   - `SignInClient`・`SignOutClient`・`ToggleStarClient`：`Domain` のユースケースを 1 つずつ包む
-- **本物の組み立て**：`StarlightTCA` の `CompositionRoot` で、`Data` の実装を MainActor の箱（`final class`、MainActor のクラスなので `Sendable`）に入れ、クロージャから箱越しに呼ぶ。値の変化は標準ライブラリの `Observations` で受けて `AsyncStream` に流す。`Domain`・`Data` には手を入れない
+- **本物の組み立て**：`StarlightTCA` の `CompositionRoot` で、`Data` の実装を MainActor の箱（`final class`、MainActor のクラスなので `Sendable`）に入れ、クロージャから箱越しに呼ぶ。値の変化は標準ライブラリの `Observations` で受けて `AsyncStream` に流す。`Domain`・`Data` には手を入れない（Store への届け方は ADR 0017 で、App で `liveValue` を定義する形にした）
 - **状態の持ち方**：持ち主は今までどおり `GitRepoRepository`。各画面の Reducer は、`.task` で `gitRepos` の購読を始め、届いた値を Action で自分の `State` に写す。スターの付け外しや検索の結果は、Repository が変わったことで購読から戻ってくる（Reducer が自分で `State` を書き換えて先回りしない）
 - **ユースケース**：ADR 0003 の手順（ログインの確認・ロールバック・ポーリング）は `Domain` のものをそのまま呼ぶ。Reducer に同じ手順を書き直さない
 - **テスト**：`TestStore` と、クライアントのテスト用の値（`AsyncStream` を手で流す）で、Action と `State` の変化を 1 つずつ確かめる
