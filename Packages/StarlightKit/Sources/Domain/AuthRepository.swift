@@ -1,7 +1,7 @@
 import Observation
 
 /// ログインの状態
-public enum AuthState: Equatable, Sendable {
+nonisolated public enum AuthState: Equatable, Sendable {
     /// ログインしていない
     case signedOut
     /// ログインしている。ユーザーをまだ取れていない（起動直後・オフライン）ときは nil

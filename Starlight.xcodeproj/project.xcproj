@@ -12,6 +12,7 @@
   },
   "files": [
     { "kind": "folder", "path": "Config" },
+    { "kind": "folder", "path": "Fixtures", "target-membership": [ "Starlight", "StarlightTCA" ] },
     { "kind": "folder", "path": "Starlight", "target-membership": [ "Starlight" ] },
     { "kind": "folder", "path": "StarlightTCA", "target-membership": [ "StarlightTCA" ] },
     { "kind": "folder", "path": "StarlightUITests", "target-membership": [ "StarlightUITests", "StarlightTCAUITests" ] },

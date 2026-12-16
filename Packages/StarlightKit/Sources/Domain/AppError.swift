@@ -1,7 +1,7 @@
 import Foundation
 
 /// アプリ全体のエラー。typed throws で使う。ユーザー向けの文言への変換は表示側で行う
-public enum AppError: Error, Equatable, Sendable {
+nonisolated public enum AppError: Error, Equatable, Sendable {
     /// 通信できない状態（機内モード、圏外など）
     case offline
     /// オフライン以外の通信エラー（タイムアウトを含む）

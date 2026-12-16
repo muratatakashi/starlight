@@ -1,7 +1,7 @@
 import Foundation
 
 /// リポジトリの持ち主（ユーザーまたは組織）
-public struct GitRepoOwner: Hashable, Sendable {
+nonisolated public struct GitRepoOwner: Hashable, Sendable {
     public let login: String
     public let avatarURL: URL
 

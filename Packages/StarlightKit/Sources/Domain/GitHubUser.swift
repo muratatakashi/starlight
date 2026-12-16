@@ -1,7 +1,7 @@
 import Foundation
 
 /// ログインしている GitHub のユーザー
-public struct GitHubUser: Equatable, Sendable {
+nonisolated public struct GitHubUser: Equatable, Sendable {
     public let login: String
     public let avatarURL: URL
 

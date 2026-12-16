@@ -1,5 +1,5 @@
 /// スター数の計算
-public enum StarCount {
+nonisolated public enum StarCount {
     /// 表示するスター数を求める。
     /// GitHub の `stargazers_count` は自分のスターを含む数とみなし、
     /// 土台 = `stargazers_count` −（GitHub 上でスター済みなら 1）、表示 = 土台 +（今スター中なら 1）とする（ADR 0006）

@@ -201,6 +201,7 @@ sequenceDiagram
 | [0013](adr/0013-tca-dependency-clients.md) | TCA 版では、Repository とユースケースを依存クライアント越しに使い、Repository の値を State に写す |
 | [0014](adr/0014-shared-views-in-design-system.md) | 画面の層にあった共通の見た目を DesignSystem に移す |
 | [0015](adr/0015-screen-factory.md) | MVVM 版の依存を画面ごとにまとめ、画面は ScreenFactory で作る |
+| [0016](adr/0016-nonisolated-domain-values.md) | Domain の値の型を nonisolated にする |
 
 ## 11. 未決のこと
 
