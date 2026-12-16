@@ -31,7 +31,7 @@ public protocol GitRepoRepository: AnyObject, Observable {
 }
 
 /// `search(_:)` と `refresh()` の結果
-public enum SearchOutcome: Sendable, Equatable {
+nonisolated public enum SearchOutcome: Sendable, Equatable {
     /// ネットワークから取得できた
     case fresh
     /// 取得に失敗し、キャッシュを表示している。`reason` は取得に失敗した理由

@@ -1,7 +1,7 @@
 import Foundation
 
 /// ログインで受け取った認証情報の 1 組。更新するとすべてが新しい値に替わるので、まとめて保存する（ADR 0011）
-public struct AuthCredential: Codable, Equatable, Sendable {
+nonisolated public struct AuthCredential: Codable, Equatable, Sendable {
     /// API を呼ぶときに送るアクセストークン
     public let accessToken: String
     /// アクセストークンが切れる時刻。期限のないトークンなら nil

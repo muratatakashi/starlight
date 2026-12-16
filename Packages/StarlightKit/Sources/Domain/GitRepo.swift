@@ -1,7 +1,7 @@
 /// 画面に出すリポジトリの値（GitHub の「repository」）。
 /// 設計パターンの Repository と区別するため `GitRepo` と呼ぶ（ADR 0009）。
 /// スター数とスター状態は、自分のスター操作を反映した後の値を持つ
-public struct GitRepo: Identifiable, Hashable, Sendable {
+nonisolated public struct GitRepo: Identifiable, Hashable, Sendable {
     public let id: GitRepoID
     /// `owner/name` の形の名前
     public let fullName: String

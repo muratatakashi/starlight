@@ -1,7 +1,7 @@
 import Foundation
 
 /// ログインの許可を待った結果
-public enum SignInOutcome: Equatable, Sendable {
+nonisolated public enum SignInOutcome: Equatable, Sendable {
     /// 許可され、ログインの状態になった
     case signedIn
     /// コードの期限が切れた。コードの取得からやり直す

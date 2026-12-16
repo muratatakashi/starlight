@@ -439,6 +439,13 @@ TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca
 - **テスト**: テスト用の値で、`AsyncStream` から流した値を受け取れることを確かめる
 - **コミット**: `feat: #N TCA の依存クライアントを作る`
 
+### Step 50a: Domain の値の型を nonisolated にする（計画の外）
+- **概要**: Step 50 の作業中に、`Domain` の値の型の `Equatable` などの準拠が MainActor に属していて、nonisolated の Reducer の `State` に入れられないと分かった。`Domain` の `struct`・`enum` に `nonisolated` を付ける（ADR 0016）。振る舞いは変えない
+- **対象ファイル**: `Packages/StarlightKit/Sources/Domain/`、`docs/adr/0016-nonisolated-domain-values.md`、`docs/design.md`、`CLAUDE.md`
+- **依存**: Step 45
+- **テスト**: パッケージのテストと MVVM 版の UI テストが今までどおり通る。TCA 版のビルドが通る。`[GitRepo]` を `State` に持つ一時的な Reducer がビルドできる（一時ファイルはコミットしない）
+- **コミット**: `refactor: #N Domain の値の型を nonisolated にする`
+
 ### Step 51: 本物のクライアントを組み立てる ⚠️
 - **概要**: `StarlightTCA` の `CompositionRoot` で、`Data` の実装を MainActor の箱に入れ、クライアントのクロージャから呼ぶ。`gitRepos` と `state` の変化を `Observations` で `AsyncStream` に流す。起動引数 `-UITest`・`-UITestSignedIn` を MVVM 版と同じに扱う
 - **対象ファイル**: `StarlightTCA/CompositionRoot.swift`、`StarlightTCA/LiveClients.swift`

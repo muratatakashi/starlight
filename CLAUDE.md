@@ -32,7 +32,7 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 - 層の境界はアクセス制御で守る。モジュール外に見せるものだけ `public` にする
 - Kingfisher を import するのは `DesignSystem` の `RemoteImage` だけ
 - SwiftData の `@Model` は `Data` の中に閉じる。`Domain` より外には struct だけを渡す
-- TCA 版（`FeaturesTCA` と App ターゲット `StarlightTCA`）を足している途中（設計書 §12、実装計画の PR 11〜18）。`Domain`・`Data` は変えない。変える必要が出たら ADR に残す。共通の見た目は `DesignSystem` に移して両方の版で使う（ADR 0014）
+- TCA 版（`FeaturesTCA` と App ターゲット `StarlightTCA`）を足している途中（設計書 §12、実装計画の PR 11〜18）。`Domain`・`Data` は変えない。変える必要が出たら ADR に残す（値の型を `nonisolated` にした。ADR 0016）。共通の見た目は `DesignSystem` に移して両方の版で使う（ADR 0014）
 
 ## 名前
 
@@ -80,6 +80,7 @@ Starlight：GitHub のリポジトリを検索して、詳細を見たりスタ�
 - 識別子は英語、コメントとドキュメントは日本語
 - テストには、型ごととテストごとに「何を確かめているか」の `///` コメントを書く
 - TCA 版の `@Reducer` の型は `nonisolated` にする（付け忘れると、警告なしで実行時に無限に呼び合ってクラッシュする。ADR 0012）
+- `Domain` の値の型（`struct`・`enum`）は `nonisolated` にする。MainActor のままだと `Equatable` などの準拠が nonisolated の Reducer から使えない（ADR 0016）
 - `_` で始める規約・`<` / `<=` の規約・`@Reducer` の `nonisolated` は SwiftLint の custom_rules（`.swiftlint.yml`）で検出する。`self.` を付ける規約は Lint で検出できないのでレビューで担保する
 
 ## テスト

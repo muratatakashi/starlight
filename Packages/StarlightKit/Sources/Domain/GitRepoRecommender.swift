@@ -6,7 +6,7 @@
 /// 3. 同じなら、対象と言語が同じものを先にする（言語が分からないもの同士は同じとみなさない）
 /// 4. なお同じなら、スター数の多い順、最後に id の小さい順
 /// 5. 先頭から `resultCount` 件を返す。候補が足りなければ、あるだけ返す
-public struct GitRepoRecommender: Sendable {
+nonisolated public struct GitRepoRecommender: Sendable {
     public var resultCount: Int
 
     public init(resultCount: Int = 2) {
@@ -26,7 +26,7 @@ public struct GitRepoRecommender: Sendable {
 }
 
 /// 選定の途中で使う、対象のリポジトリから見た候補の値
-private struct Candidate {
+nonisolated private struct Candidate {
     let gitRepo: GitRepo
     let overlap: TopicOverlap
     let isSameLanguage: Bool
@@ -57,7 +57,7 @@ private struct Candidate {
 }
 
 /// トピックの重なり（Jaccard 係数）。小数の誤差で並びが変わらないよう、分子と分母の整数のまま比べる
-private struct TopicOverlap: Comparable {
+nonisolated private struct TopicOverlap: Comparable {
     /// 共通のトピック数
     let shared: Int
     /// どちらかにあるトピック数。両方ともトピックがなければ 0

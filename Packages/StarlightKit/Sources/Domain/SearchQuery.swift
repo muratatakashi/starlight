@@ -1,5 +1,5 @@
 /// リポジトリの検索の条件
-public struct SearchQuery: Hashable, Sendable {
+nonisolated public struct SearchQuery: Hashable, Sendable {
     /// 並び順
     public enum Sort: Hashable, Sendable {
         /// スターの多い順

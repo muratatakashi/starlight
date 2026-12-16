@@ -1,7 +1,7 @@
 import Foundation
 
 /// Device Flow で受け取ったコード。`userCode` を見せ、`verificationURI` で入力してもらう
-public struct DeviceAuthorization: Equatable, Sendable {
+nonisolated public struct DeviceAuthorization: Equatable, Sendable {
     /// ポーリングで送る、端末を確かめるためのコード
     public let deviceCode: String
     /// 使う人がブラウザで入力するコード（例: `WDJB-MJHT`）
@@ -23,7 +23,7 @@ public struct DeviceAuthorization: Equatable, Sendable {
 }
 
 /// トークンのポーリング 1 回の結果
-public enum DeviceTokenPollResult: Equatable, Sendable {
+nonisolated public enum DeviceTokenPollResult: Equatable, Sendable {
     /// 許可された
     case authorized(AuthCredential)
     /// まだ入力されていない。同じ間隔で続ける
