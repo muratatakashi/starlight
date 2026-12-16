@@ -30,7 +30,7 @@ GitHub のリポジトリを検索して、詳細を見たりスターを付け�
 | ログイン | OAuth アプリの Device Flow。トークンは Keychain | client secret をアプリに入れずに済む（ADR 0005） |
 | 一覧のキャッシュ | 既定の検索語の最後の結果を Caches のファイルに置く | 再取得できるデータなので OS が消してよい場所に置く |
 | 画像 | Kingfisher（`RemoteImage` に閉じ込める） | ダウンサンプリングとキャッシュがそろっている |
-| DI | イニシャライザ注入。組み立ては App の CompositionRoot | ライブラリなしで十分。渡し忘れはコンパイル時に分かる |
+| DI | イニシャライザ注入。組み立ては App の CompositionRoot。MVVM 版は画面ごとの依存にまとめ、画面は CompositionRoot が `ScreenFactory` として作る | ライブラリなしで十分。渡し忘れはコンパイル時に分かる。依存を足しても `RootView` は変わらない（ADR 0015） |
 
 ## 3. 構成
 
@@ -200,6 +200,7 @@ sequenceDiagram
 | [0012](adr/0012-adding-tca.md) | TCA 版を同じリポジトリに足し、TCA は画面の層だけに入れる |
 | [0013](adr/0013-tca-dependency-clients.md) | TCA 版では、Repository とユースケースを依存クライアント越しに使い、Repository の値を State に写す |
 | [0014](adr/0014-shared-views-in-design-system.md) | 画面の層にあった共通の見た目を DesignSystem に移す |
+| [0015](adr/0015-screen-factory.md) | MVVM 版の依存を画面ごとにまとめ、画面は ScreenFactory で作る |
 
 ## 11. 未決のこと
 

@@ -23,6 +23,7 @@ PR ごとに issue を作る（各 PR に着手するときに作成する）。
 | 11 | TCA 版の設計と計画 | `feature/tca_design_#N` | 44 | ― |
 | 12 | TCA 版の土台 | `feature/tca_setup_#N` | 45〜47 | ― |
 | 13 | 共通の見た目を DesignSystem へ | `feature/shared_views_#N` | 48〜49 | ― |
+| 13a | MVVM 版の依存を ScreenFactory で渡す | `feature/screen_factory_#N` | ―（計画の外で足した。ADR 0015） | ― |
 | 14 | TCA の依存クライアント | `feature/tca_clients_#N` | 50〜51 | ― |
 | 15 | TCA 版の一覧と検索 | `feature/tca_list_#N` | 52〜54 | ― |
 | 16 | TCA 版のログイン | `feature/tca_sign_in_#N` | 55〜56 | ― |
@@ -570,6 +571,7 @@ TCA 版の設計は [設計書](design.md) §12、[ADR 0012](adr/0012-adding-tca
 - [ ] PR 11：TCA 版の設計と計画（Step 44）
 - [ ] PR 12：TCA 版の土台（Step 45〜47）
 - [ ] PR 13：共通の見た目を DesignSystem へ（Step 48〜49）
+- [ ] PR 13a：MVVM 版の依存を ScreenFactory で渡す（計画の外。ADR 0015）
 - [ ] PR 14：TCA の依存クライアント（Step 50〜51）
 - [ ] PR 15：TCA 版の一覧と検索（Step 52〜54）
 - [ ] PR 16：TCA 版のログイン（Step 55〜56）

@@ -95,6 +95,7 @@ graph TD
 | スター数 | `stargazers_count` は自分のスターを含むとみなし、付け外しの前後で二重に数えない | [0006](docs/adr/0006-star-state-per-repo.md) |
 | 似ているリポジトリ | トピックの Jaccard 係数、言語、スター数、id の順で決める純粋関数 | [0007](docs/adr/0007-recommendation-algorithm.md) |
 | キャッシュとレート制限 | 既定の検索語の結果だけを Caches に置く。制限に当たったらリセットの時刻を出す | [0008](docs/adr/0008-initial-list-cache-and-rate-limit.md) |
+| 依存の渡し方 | 画面ごとの依存（`〜Dependencies`）にまとめ、画面は App の `CompositionRoot` が `ScreenFactory` として作る。依存を足しても `RootView` は変わらない | [0015](docs/adr/0015-screen-factory.md) |
 
 ### 前提と解釈
 
